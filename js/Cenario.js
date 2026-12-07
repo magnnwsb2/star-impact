@@ -3,7 +3,13 @@ import { terreno } from './Terreno.js';
 const CORES=[
  ['#080d29','#252554','#52417e','#6f7eb7'],
  ['#200e2c','#702c3d','#c35344','#ffad63'],
- ['#071a26','#174454','#25677b','#6ed9d0']
+ ['#071a26','#174454','#25677b','#6ed9d0'],
+ ['#171131','#583c80','#9b64b6','#f6bcf2'],
+ ['#0d213b','#145467','#389dab','#a4f8eb'],
+ ['#161a31','#384057','#7889a6','#f5c677'],
+ ['#1a112d','#4c244e','#aa559c','#eaa6dc'],
+ ['#220e24','#572343','#a24167','#ffa7ac'],
+ ['#291928','#72444b','#b87852','#ffd587']
 ];
 export class Cenario {
   constructor(largura,altura){
@@ -17,7 +23,8 @@ export class Cenario {
     for(const s of this.estrelas){ctx.fillStyle=s.r===2?'#d9e8ff':d;ctx.fillRect((s.x-t*s.vel%w+w)%w,s.y,s.r,s.r);}
     if(f===1)this.espaco(ctx,t,w,h);
     if(f===2)this.vulcao(ctx,t,w,h);
-    if(f===3)this.fortaleza(ctx,t,w,h);
+    if(f===3||f===6||f===8)this.fortaleza(ctx,t,w,h);
+    if(f===4||f===5||f===7||f===9)this.relevo(ctx,t,w,h,f);
     for(const bloco of terreno(f,jogo.tempoFase,w,h))this.bloco(ctx,bloco,f);
   }
   espaco(ctx,t,w,h){
@@ -57,9 +64,24 @@ export class Cenario {
       for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#3cbdb599':'#326b7999';ctx.fillRect(x+55,130+j*38,50,3);}
     }
   }
+  relevo(ctx,t,w,h,f){
+    const c=CORES[f-1];
+    for(let i=0;i<9;i++){
+      const x=(i*145-t*22%(w+150)+w+150)%(w+150)-50;
+      const a=50+(i%3)*28;
+      ctx.fillStyle=c[2];ctx.globalAlpha=.38;
+      ctx.beginPath();ctx.moveTo(x,h);ctx.lineTo(x+20,h-a);ctx.lineTo(x+45,h-a-30);ctx.lineTo(x+85,h);ctx.fill();
+      if(f===5||f===7){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+30,a);ctx.lineTo(x+70,0);ctx.fill();}
+      if(f===4){ctx.beginPath();ctx.ellipse(x,100+(i*65)%250,54,20,.3,0,Math.PI*2);ctx.fill();}
+      if(f===9){ctx.fillRect(x,h-a,22,a);ctx.fillRect(x-5,h-a,32,8);}
+      ctx.globalAlpha=1;
+    }
+  }
   bloco(ctx,b,f){
     const {x,y,largura:w,altura:h,lado}=b;
     const cima=lado==='cima',borda=cima?y+h-5:y;
+    if(b.fogo){ctx.fillStyle='#ff643b';ctx.fillRect(x,y,w,h);ctx.fillStyle='#ffe58a';ctx.fillRect(x+7,y,w-14,h);return;}
+    if(f===5||f===7||f===9){const c=CORES[f-1];ctx.fillStyle=c[1];ctx.fillRect(x,y,w,h);ctx.fillStyle=c[2];ctx.fillRect(x,borda,w,5);for(let i=0;i<4;i++){ctx.fillStyle=c[3];ctx.fillRect(x+12+i*23,y+h/2,4,8);}return;}
     ctx.fillStyle=f===2?'#382139':'#153747';ctx.fillRect(x,y,w,h);
     ctx.fillStyle=f===2?'#99413f':'#387384';ctx.fillRect(x,borda,w,5);
     if(f===2){

@@ -1,11 +1,14 @@
 import { Jogo, FASES } from './Jogo.js';
 import { Cenario } from './Cenario.js';
+import { Ranking } from './Ranking.js';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const jogo=new Jogo(canvas.width,canvas.height);
 const cenario=new Cenario(canvas.width,canvas.height);
 const teclas=new Set();
 try{jogo.recorde=Math.max(0,Number(localStorage.getItem('star-impact-recorde'))||0);}catch{}
+let ranking=[];try{ranking=Ranking.carregar(localStorage);}catch{}
+jogo.recorde=Math.max(jogo.recorde,...ranking.map(x=>x.pontos),0);
 const recordeInicial=jogo.recorde;let recordeSalvo=recordeInicial,ultimo=performance.now(),estadoAnterior='';
 const teclasValidas=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyX','Digit1','Digit2','KeyP','Escape'];
 window.addEventListener('keydown',e=>{
@@ -23,13 +26,22 @@ document.querySelectorAll('[data-tecla]').forEach(b=>{
   for(const evento of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evento,()=>teclas.delete(k));
 });
 $('arma').onchange=e=>jogo.nave.selecionarArma(e.target.value);
+$('ranking').onclick=()=>{if(jogo.estado==='jogando')jogo.alternarPausa();renderRanking();$('top-scores').hidden=false;};
+$('fechar-ranking').onclick=()=>{$('top-scores').hidden=true;};
+function renderRanking(){
+  const lista=$('lista-ranking');lista.replaceChildren();
+  ranking.forEach(r=>{const li=document.createElement('li');li.textContent=r.pontos+' pontos • '+r.fases+' fases • '+r.resultado;lista.appendChild(li);});
+  if(!ranking.length){const li=document.createElement('li');li.textContent='Nenhuma partida concluída.';lista.appendChild(li);}
+}
 $('acao').onclick=()=>{teclas.clear();if(jogo.estado==='pausa')jogo.alternarPausa();else jogo.iniciar();};
 $('pausa').onclick=()=>{teclas.clear();jogo.alternarPausa();};
 function atualizarInterface(){
   $('arma').value=jogo.nave.armaEspecial;$('municao').textContent=jogo.nave.municaoEspecial;
-  $('vida').value=jogo.nave.vida;$('hp').textContent=jogo.nave.vida;
-  $('fase').textContent=jogo.fase+'/3';$('pontos').textContent=jogo.pontos;$('recorde').textContent=jogo.recorde;
-  $('status').textContent=FASES[jogo.fase-1]+(jogo.chefe?' • CHEFE':'')+(jogo.nave.escudo>0?' • ESCUDO':'')+(jogo.nave.tiroTriplo>0?' • TIRO TRIPLO':'');
+  $('vida').max=jogo.nave.vidaMaxima;$('vida').value=jogo.nave.vida;$('hp').textContent=jogo.nave.vida;
+  const coracoes=$('coracoes');const marca=Array.from({length:jogo.nave.vidaMaxima/20},(_,i)=>Math.max(0,Math.min(1,(jogo.nave.vida-i*20)/20)));
+  const assinatura=marca.join(',');if(coracoes.dataset.vida!==assinatura){coracoes.dataset.vida=assinatura;coracoes.replaceChildren();for(const v of marca){const s=document.createElement('span');s.className='coracao';s.style.setProperty('--preenchimento',v*100+'%');s.textContent='♥';coracoes.appendChild(s);}}
+  $('fase').textContent=jogo.fase===9?'BÔNUS':jogo.fase+'/8';$('pontos').textContent=jogo.pontos;$('recorde').textContent=jogo.recorde;
+  $('status').textContent=FASES[jogo.fase-1]+(jogo.chefe?' • '+jogo.chefe.nome:'')+(jogo.nave.escudo>0?' • ESCUDO':'')+(jogo.nave.tiroTriplo>0?' • TIRO TRIPLO':'');
   if(jogo.recorde>recordeSalvo){recordeSalvo=jogo.recorde;try{localStorage.setItem('star-impact-recorde',String(recordeSalvo));}catch{}}
   if(estadoAnterior===jogo.estado)return;
   estadoAnterior=jogo.estado;
@@ -39,8 +51,10 @@ function atualizarInterface(){
   if(jogo.estado==='menu'){$('titulo').textContent='STAR IMPACT';$('acao').textContent='JOGAR';}
   if(jogo.estado==='pausa'){$('titulo').textContent='PAUSADO';$('mensagem').textContent='Sua missão está aguardando.';$('acao').textContent='CONTINUAR';}
   if(jogo.estado==='gameover'||jogo.estado==='vitoria'){
+    ranking=Ranking.adicionar(ranking,jogo.pontos,jogo.fasesSuperadas,jogo.estado==='vitoria'?'Vitória':'Game Over');
+    try{Ranking.salvar(localStorage,ranking);}catch{}
     $('titulo').textContent=jogo.estado==='vitoria'?'VITÓRIA!':'GAME OVER';
-    $('mensagem').textContent='Pontuação: '+jogo.pontos+' • Recorde: '+jogo.recorde;
+    $('mensagem').textContent='Pontuação: '+jogo.pontos+' • Recorde: '+jogo.recorde+' • Inimigos: '+jogo.inimigosDerrotados+' • Itens: '+jogo.itensColetados+' • Fases: '+jogo.fasesSuperadas;
     $('acao').textContent='JOGAR NOVAMENTE';
   }
 }

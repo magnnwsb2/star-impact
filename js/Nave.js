@@ -6,12 +6,17 @@ export class Nave extends Entidade {
   constructor(x, y) {
     super(x, y, 48, 30);
     this.velocidade = 260;
+    this.vidaMaxima=100;
     this.recarga = 0; this.invulneravel = 0;
     this.escudo = 0; this.tiroTriplo = 0;
     this.armaEspecial='laser';this.municaoEspecial=3;this.recargaEspecial=0;
   }
   get vida() { return this.#vida; }
-  set vida(valor) { this.#vida = Colisor.limitar(valor, 0, 100); }
+  set vida(valor) { this.#vida = Colisor.limitar(valor, 0, this.vidaMaxima); }
+  ganharVida(){
+    this.vidaMaxima=Math.min(140,this.vidaMaxima+20);
+    this.vida+=20;
+  }
   receberDano(dano) {
     if (this.escudo > 0 || this.invulneravel > 0) return false;
     this.vida -= dano; this.invulneravel = 0.8;
