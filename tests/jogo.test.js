@@ -107,3 +107,14 @@ test('perseguidor acompanha a nave',()=>{
   const j=new Jogo(),e=new Inimigo(700,50,'perseguidor',2);e.atualizar(.1,450,j.nave);
   assert.ok(e.y>50);
 });
+
+test('projéteis na fase bônus continuam em movimento e são removidos',()=>{
+  const j=new Jogo();j.iniciar();j.fase=9;
+  j.projeteis=[new Projetil(100,220,490,0,20,'jogador')];j.atualizar(.1);
+  assert.equal(j.projeteis[0].x,149);
+  j.projeteis[0].x=901;j.atualizar(.1);assert.equal(j.projeteis.length,0);
+});
+test('chefes de setores com terreno mantêm distância do teto e do chão',()=>{
+  const b=new InimigoEspecial(800,0,5);
+  for(let i=0;i<100;i++){b.atualizar(.1,450);assert.ok(b.y>=120&&b.y+b.altura<=330);}
+});

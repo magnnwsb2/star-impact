@@ -35,7 +35,9 @@ export class Jogo {
     if(teclas.has('Space'))this.projeteis.push(...this.nave.atirar());
     if(teclas.has('KeyX'))this.projeteis.push(...this.nave.dispararEspecial(this.largura));
     if(this.fase===9){
+      for(const p of this.projeteis){p.atualizar(dt,[]);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
       this.verificarTerreno();
+      this.projeteis=this.projeteis.filter(p=>p.ativa);
       if(this.nave.vida===0)this.estado='gameover';
       else if(this.tempoFase>=20)this.avancarFase();
       return;

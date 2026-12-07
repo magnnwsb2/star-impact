@@ -12,6 +12,8 @@ jogo.recorde=Math.max(jogo.recorde,...ranking.map(x=>x.pontos),0);
 const recordeInicial=jogo.recorde;let recordeSalvo=recordeInicial,ultimo=performance.now(),estadoAnterior='';
 const teclasValidas=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyX','Digit1','Digit2','KeyP','Escape'];
 window.addEventListener('keydown',e=>{
+  if(!$('top-scores').hidden){if(e.code==='Escape')$('top-scores').hidden=true;return;}
+  if(e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(!teclasValidas.includes(e.code))return;
   e.preventDefault();
   if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){jogo.alternarPausa();return;}

@@ -56,7 +56,8 @@ export class InimigoEspecial extends Inimigo {
   atualizar(dt, altura, nave, largura=900) {
     this.tempo+=dt;this.recarga-=dt;
     this.x=Math.max(largura-this.largura-65,this.x-95*dt);
-    this.y=(altura-this.altura)/2+Math.sin(this.tempo*this.dados.ritmo)*this.amplitude;
+    const amplitude=[2,3,5,7,8].includes(this.fase)?Math.min(this.amplitude,Math.max(0,(altura-this.altura)/2-120)):this.amplitude;
+    this.y=(altura-this.altura)/2+Math.sin(this.tempo*this.dados.ritmo)*amplitude;
   }
   receberDano(dano){
     // A nave-mãe tem um escudo intermitente; o laser e o míssil o atravessam.
