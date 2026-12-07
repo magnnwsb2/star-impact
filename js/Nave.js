@@ -1,5 +1,6 @@
 import { Entidade, Colisor } from './Entidade.js';
 import { Projetil } from './Projetil.js';
+import { Laser, Missil } from './Armas.js';
 export class Nave extends Entidade {
   #vida = 100;
   constructor(x, y) {
@@ -7,6 +8,7 @@ export class Nave extends Entidade {
     this.velocidade = 260;
     this.recarga = 0; this.invulneravel = 0;
     this.escudo = 0; this.tiroTriplo = 0;
+    this.armaEspecial='laser';this.municaoEspecial=3;this.recargaEspecial=0;
   }
   get vida() { return this.#vida; }
   set vida(valor) { this.#vida = Colisor.limitar(valor, 0, 100); }
@@ -21,13 +23,22 @@ export class Nave extends Entidade {
     if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
     this.x = Colisor.limitar(this.x + dx * this.velocidade * dt, 0, largura - this.largura);
     this.y = Colisor.limitar(this.y + dy * this.velocidade * dt, 0, altura - this.altura);
-    for (const t of ['recarga','invulneravel','escudo','tiroTriplo']) this[t] = Math.max(0, this[t] - dt);
+    for (const t of ['recarga','invulneravel','escudo','tiroTriplo','recargaEspecial']) this[t] = Math.max(0, this[t] - dt);
   }
   atirar() {
     if (this.recarga > 0) return [];
     this.recarga = 0.18;
     const angulos = this.tiroTriplo > 0 ? [-95, 0, 95] : [0];
     return angulos.map(vy => new Projetil(this.x+this.largura, this.y+13, 490, vy, 20, 'jogador'));
+  }
+  selecionarArma(tipo) {
+    if(tipo==='laser'||tipo==='missil')this.armaEspecial=tipo;
+  }
+  dispararEspecial(largura) {
+    if(this.municaoEspecial<=0||this.recargaEspecial>0)return [];
+    this.municaoEspecial--;this.recargaEspecial=0.65;
+    const x=this.x+this.largura,y=this.y+this.altura/2;
+    return [this.armaEspecial==='laser'?new Laser(x,y,largura):new Missil(x,y-5)];
   }
   desenhar(ctx) {
     if (this.invulneravel > 0 && Math.floor(this.invulneravel * 16) % 2) return;

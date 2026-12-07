@@ -7,11 +7,12 @@ const cenario=new Cenario(canvas.width,canvas.height);
 const teclas=new Set();
 try{jogo.recorde=Math.max(0,Number(localStorage.getItem('star-impact-recorde'))||0);}catch{}
 const recordeInicial=jogo.recorde;let recordeSalvo=recordeInicial,ultimo=performance.now(),estadoAnterior='';
-const teclasValidas=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyP','Escape'];
+const teclasValidas=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyX','Digit1','Digit2','KeyP','Escape'];
 window.addEventListener('keydown',e=>{
   if(!teclasValidas.includes(e.code))return;
   e.preventDefault();
   if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){jogo.alternarPausa();return;}
+  if(e.code==='Digit1'||e.code==='Digit2'){jogo.nave.selecionarArma(e.code==='Digit1'?'laser':'missil');return;}
   teclas.add(e.code);
 });
 window.addEventListener('keyup',e=>teclas.delete(e.code));
@@ -21,9 +22,11 @@ document.querySelectorAll('[data-tecla]').forEach(b=>{
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);teclas.add(k);});
   for(const evento of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evento,()=>teclas.delete(k));
 });
+$('arma').onchange=e=>jogo.nave.selecionarArma(e.target.value);
 $('acao').onclick=()=>{teclas.clear();if(jogo.estado==='pausa')jogo.alternarPausa();else jogo.iniciar();};
 $('pausa').onclick=()=>{teclas.clear();jogo.alternarPausa();};
 function atualizarInterface(){
+  $('arma').value=jogo.nave.armaEspecial;$('municao').textContent=jogo.nave.municaoEspecial;
   $('vida').value=jogo.nave.vida;$('hp').textContent=jogo.nave.vida;
   $('fase').textContent=jogo.fase+'/3';$('pontos').textContent=jogo.pontos;$('recorde').textContent=jogo.recorde;
   $('status').textContent=FASES[jogo.fase-1]+(jogo.chefe?' • CHEFE':'')+(jogo.nave.escudo>0?' • ESCUDO':'')+(jogo.nave.tiroTriplo>0?' • TIRO TRIPLO':'');

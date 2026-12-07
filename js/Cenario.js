@@ -1,8 +1,9 @@
-// Cenários e partículas desenhados no Canvas, sem imagens externas.
-const PALETAS=[
- ['#080e2a','#242b58','#52417e','#6f7eb7'],
- ['#1a0d27','#572039','#ae4b3c','#f08b53'],
- ['#071a26','#123b49','#235766','#53a29b']
+import { terreno } from './Terreno.js';
+// Cenários em pixel art, desenhados sem imagens externas.
+const CORES=[
+ ['#080d29','#252554','#52417e','#6f7eb7'],
+ ['#200e2c','#702c3d','#c35344','#ffad63'],
+ ['#071a26','#174454','#25677b','#6ed9d0']
 ];
 export class Cenario {
   constructor(largura,altura){
@@ -10,25 +11,65 @@ export class Cenario {
     this.estrelas=Array.from({length:100},(_,i)=>({x:(i*137.71)%largura,y:(i*71.31)%altura,r:i%8===0?2:1,vel:i%3*20+12}));
   }
   desenhar(ctx,jogo){
-    const w=this.largura,h=this.altura,t=jogo.tempo;
-    const [a,b,c,d]=PALETAS[jogo.fase-1];
+    const w=this.largura,h=this.altura,t=jogo.tempo, f=jogo.fase;
+    const [a,b,c,d]=CORES[f-1];
     const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-    ctx.fillStyle=c;ctx.beginPath();ctx.arc(w*.78-t%120,h*.27,78,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=a;ctx.beginPath();ctx.arc(w*.78-t%120+35,h*.27-20,75,0,Math.PI*2);ctx.fill();
     for(const s of this.estrelas){ctx.fillStyle=s.r===2?'#d9e8ff':d;ctx.fillRect((s.x-t*s.vel%w+w)%w,s.y,s.r,s.r);}
-    // Relevo distante e próximo, movendo-se em velocidades diferentes.
-    for(let camada=0;camada<2;camada++){
-      const passo=90, offset=t*(camada?52:24)%passo;
-      ctx.beginPath();ctx.moveTo(0,h);
-      for(let i=-1;i<=w/passo+2;i++){
-        const x=i*passo-offset, n=i+Math.floor(t*(camada?52:24)/passo);
-        const y=h-(camada?22:46)-Math.abs(Math.sin(n*1.67))*(camada?26:55);
-        ctx.lineTo(x,y);ctx.lineTo(x+passo*.45,y+20);
-      }
-      ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=camada?a:c;ctx.globalAlpha=camada?.95:.45;ctx.fill();ctx.globalAlpha=1;
+    if(f===1)this.espaco(ctx,t,w,h);
+    if(f===2)this.vulcao(ctx,t,w,h);
+    if(f===3)this.fortaleza(ctx,t,w,h);
+    for(const bloco of terreno(f,jogo.tempoFase,w,h))this.bloco(ctx,bloco,f);
+  }
+  espaco(ctx,t,w,h){
+    const x=w*.76-((t*5)%100),y=h*.29;
+    ctx.fillStyle='#6d579d';ctx.beginPath();ctx.arc(x,y,85,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.arc(x,y,85,0,Math.PI*2);ctx.clip();
+    for(let i=0;i<7;i++){ctx.fillStyle=i%2?'#4a3f82':'#8a6bb0';ctx.fillRect(x-90,y-80+i*24,180,8);}
+    ctx.restore();ctx.strokeStyle='#b08ed2';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,123,18,-.35,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<9;i++){
+      const px=(i*173-t*29%(w+100)+w+100)%(w+100)-50,py=(i*89+40)%h,s=9+i%3*5;
+      ctx.fillStyle='#494064';ctx.fillRect(px,py,s*2,s);ctx.fillRect(px+s*.3,py-s*.4,s*1.3,s*1.8);
+      ctx.fillStyle='#75698c';ctx.fillRect(px+s*.3,py-s*.4,s,s*.4);ctx.fillStyle='#332d50';ctx.fillRect(px+s,py+s*.3,s*.6,s*.6);
     }
-    if(jogo.fase===3){
-      ctx.fillStyle='#4b809344';for(let i=0;i<8;i++){const x=(i*150-t*35%150+w)%w;ctx.fillRect(x,0,30,40);ctx.fillRect(x+10,0,10,62);}
+  }
+  vulcao(ctx,t,w,h){
+    ctx.fillStyle='#f7ae70';ctx.beginPath();ctx.arc(w*.78,h*.22,45,0,Math.PI*2);ctx.fill();
+    for(let camada=0;camada<2;camada++){
+      const passo=180,dist=t*(camada?29:13),offset=dist%passo,inicio=Math.floor(dist/passo);
+      ctx.beginPath();ctx.moveTo(0,h);
+      for(let i=-1;i<=Math.ceil(w/passo)+1;i++){
+        const x=i*passo-offset,alto=95+Math.abs(Math.sin((i+inicio)*1.8))*105;
+        ctx.lineTo(x,h-52);ctx.lineTo(x+60,h-alto);ctx.lineTo(x+85,h-alto);ctx.lineTo(x+130,h-65);
+      }
+      ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=camada?'#753249':'#4d263e';ctx.fill();
+    }
+    for(let i=0;i<20;i++){const x=(i*67-t*40%w+w)%w,y=h-55-((i*19+t*22)%115);ctx.fillStyle=i%2?'#f99d53':'#ffce81';ctx.fillRect(x,y,3,3);}
+  }
+  fortaleza(ctx,t,w,h){
+    ctx.strokeStyle='#36748566';ctx.lineWidth=2;
+    for(let i=0;i<6;i++){const y=48+i*70;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    for(let i=0;i<=Math.ceil(w/150)+1;i++){
+      const x=i*150-t*24%150;
+      ctx.fillStyle='#173744';ctx.fillRect(x,0,26,h);
+      ctx.fillStyle='#28596a';ctx.fillRect(x+3,0,4,h);
+      ctx.fillStyle='#102c3a';ctx.fillRect(x+40,100,82,h-200);
+      ctx.strokeStyle='#377582';ctx.strokeRect(x+40,100,82,h-200);
+      for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#3cbdb599':'#326b7999';ctx.fillRect(x+55,130+j*38,50,3);}
+    }
+  }
+  bloco(ctx,b,f){
+    const {x,y,largura:w,altura:h,lado}=b;
+    const cima=lado==='cima',borda=cima?y+h-5:y;
+    ctx.fillStyle=f===2?'#382139':'#153747';ctx.fillRect(x,y,w,h);
+    ctx.fillStyle=f===2?'#99413f':'#387384';ctx.fillRect(x,borda,w,5);
+    if(f===2){
+      ctx.fillStyle='#f77b46';ctx.fillRect(x,borda+(cima?-4:5),w,3);
+      for(let i=0;i<4;i++){const px=x+i*25+7,py=cima?y+8:y+h-15;ctx.fillStyle='#633346';ctx.fillRect(px,py,12,6);}
+      if(!cima){ctx.fillStyle='#ff9d42';ctx.fillRect(x,y+h-8,w,8);ctx.fillStyle='#ffe081';ctx.fillRect(x+10,y+h-6,30,2);}
+    }else{
+      ctx.fillStyle='#65e1cb';ctx.fillRect(x+4,borda,w-8,2);
+      ctx.strokeStyle='#4c8a9666';ctx.strokeRect(x+7,y+8,w-14,h-16);
+      ctx.fillStyle='#83cfd0';ctx.fillRect(x+15,y+h/2-2,16,4);ctx.fillStyle='#eeb95d';ctx.fillRect(x+w-20,y+h/2-2,6,4);
     }
   }
 }

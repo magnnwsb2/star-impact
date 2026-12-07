@@ -9,9 +9,15 @@ Acesse [Star Impact](https://magnnwsb2.github.io/star-impact/), após a publica�
 - Setas ou WASD: movimentar a nave.
 - Espaço: disparar (mantenha pressionado).
 - P ou Esc: pausar/continuar.
+- X: arma especial (laser ou míssil); 1 e 2 alternam a seleção.
+- Munição especial inicial: 3; colete o item X para recuperar 2 cargas (máximo 6).
 - Controles na tela também permitem jogar por toque.
 
 Derrote os inimigos e o chefe de cada uma das três fases. A nave possui 100 pontos de vida. Colisões com inimigos e seus tiros causam dano. Colete os itens de cura (+25), escudo (7 segundos) e tiro triplo (10 segundos). A partida termina quando a vida chega a zero ou o último chefe é derrotado.
+
+Os setores possuem cenário próprio. No planeta vulcânico e na fortaleza, desvie do terreno: contato causa dano e interrompe o movimento. O laser perfura inimigos, e o míssil segue o alvo à frente.
+
+Referência de jogabilidade: [Space-Impact-Web](https://github.com/sidsinr/Space-Impact-Web). Os desenhos e a implementação do Star Impact são próprios.
 
 ## Organização
 
@@ -19,6 +25,8 @@ Derrote os inimigos e o chefe de cada uma das três fases. A nave possui 100 pon
 - Nave: movimentação, vida e disparo.
 - Inimigo / InimigoEspecial: inimigos comuns e chefe, com comportamentos distintos.
 - Projetil: movimento e dano dos tiros.
+- Armas: classes Laser e Missil, com comportamentos próprios.
+- Terreno: dimensões dos obstáculos de cenário.
 - PowerUp: itens coletáveis.
 - Colisor: métodos estáticos para colisão retangular, limites e saída de tela.
 - Jogo: estados, fases, pontuação e colisões.

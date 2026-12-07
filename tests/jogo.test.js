@@ -58,3 +58,27 @@ test('movimentação limitada e disparo com recarga',()=>{
   const n=new Nave(0,0);n.atualizar(1,new Set(['ArrowLeft','ArrowUp']),900,450);assert.equal(n.x,0);assert.equal(n.y,0);
   assert.equal(n.atirar().length,1);assert.equal(n.atirar().length,0);
 });
+
+test('laser consome munição e atinge dois inimigos sem repetir dano',()=>{
+  const j=new Jogo();j.iniciar();
+  const y=j.nave.y+10;
+  const a=new Inimigo(250,y,'tanque'),b=new InimigoEspecial(400,y,1);
+  j.inimigos=[a,b];j.projeteis=j.nave.dispararEspecial(j.largura);
+  assert.equal(j.nave.municaoEspecial,2);assert.equal(j.nave.dispararEspecial(j.largura).length,0);
+  j.verificarColisoes();assert.equal(a.ativa,false);const vida=b.vida;
+  assert.equal(vida,b.vidaMaxima-90);j.verificarColisoes();assert.equal(b.vida,vida);
+  j.projeteis[0].atualizar(.3);assert.equal(j.projeteis[0].ativa,false);
+});
+test('míssil acompanha inimigo e munição é limitada',()=>{
+  const j=new Jogo();j.iniciar();j.nave.selecionarArma('missil');
+  const [m]=j.nave.dispararEspecial(j.largura),e=new Inimigo(400,50);
+  const y=m.y;m.atualizar(.1,[e]);assert.ok(m.y<y);
+  j.nave.municaoEspecial=0;j.nave.recargaEspecial=0;assert.equal(j.nave.dispararEspecial(j.largura).length,0);
+  new PowerUp(0,0,'municao').aplicar(j.nave);assert.equal(j.nave.municaoEspecial,2);
+  j.nave.municaoEspecial=5;new PowerUp(0,0,'municao').aplicar(j.nave);assert.equal(j.nave.municaoEspecial,6);
+});
+test('terreno causa dano e mantém a nave fora dos blocos',()=>{
+  const j=new Jogo();j.iniciar();j.fase=2;j.nave.x=10;j.nave.y=430;
+  j.verificarTerreno();assert.equal(j.nave.vida,90);assert.equal(j.nave.y,382);
+  j.fase=1;j.nave.y=430;j.nave.invulneravel=0;j.verificarTerreno();assert.equal(j.nave.vida,90);
+});

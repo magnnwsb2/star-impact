@@ -10,15 +10,15 @@
 <main>
 <header><h1>STAR <span>IMPACT</span></h1><p>Arcade espacial • Projeto Unidade 3</p></header>
 <section class="painel">
-<div class="hud"><div>VIDA <progress id="vida" max="100" value="100"></progress> <span id="hp">100</span></div><div>FASE <b id="fase">1/3</b></div><div>PONTOS <b id="pontos">0</b></div><div>RECORDE <b id="recorde">0</b></div></div>
+<div class="hud"><div>VIDA <progress id="vida" max="100" value="100"></progress> <span id="hp">100</span></div><div>FASE <b id="fase">1/3</b></div><div>PONTOS <b id="pontos">0</b></div><div>RECORDE <b id="recorde">0</b></div><div class="especial"><label for="arma">ESPECIAL</label><select id="arma"><option value="laser">Laser [1]</option><option value="missil">Míssil [2]</option></select> <b id="municao">3</b></div></div>
 <div class="tela">
 <canvas id="canvas" width="900" height="450" aria-label="Campo de jogo Star Impact"></canvas>
-<div id="overlay" class="overlay"><div class="janela"><small>COMBATE ESPACIAL</small><h2 id="titulo">STAR IMPACT</h2><p id="mensagem">Pilote sua nave, derrote os invasores e sobreviva a três setores da galáxia.</p><button id="acao">JOGAR</button><p class="dica">Setas ou WASD • Espaço para atirar • P para pausar</p></div></div>
+<div id="overlay" class="overlay"><div class="janela"><small>COMBATE ESPACIAL</small><h2 id="titulo">STAR IMPACT</h2><p id="mensagem">Pilote sua nave, derrote os invasores e sobreviva a três setores da galáxia.</p><button id="acao">JOGAR</button><p class="dica">Setas ou WASD • Espaço: tiro • X: especial • 1/2: arma • P: pausa</p></div></div>
 </div>
 <div class="rodape"><span id="status">Pronto para decolar</span><button id="pausa" disabled>PAUSAR</button></div>
 </section>
-<div class="controles" aria-label="Controles de toque"><div><button data-tecla="ArrowLeft" aria-label="Esquerda">◀</button><button data-tecla="ArrowUp" aria-label="Cima">▲</button><button data-tecla="ArrowDown" aria-label="Baixo">▼</button><button data-tecla="ArrowRight" aria-label="Direita">▶</button></div><button data-tecla="Space">ATIRAR</button></div>
-<p class="legenda"><span>✚ Cura +25</span><span>◆ Escudo 7s</span><span>⚡ Tiro triplo 10s</span></p>
+<div class="controles" aria-label="Controles de toque"><div><button data-tecla="ArrowLeft" aria-label="Esquerda">◀</button><button data-tecla="ArrowUp" aria-label="Cima">▲</button><button data-tecla="ArrowDown" aria-label="Baixo">▼</button><button data-tecla="ArrowRight" aria-label="Direita">▶</button></div><div><button data-tecla="Space">ATIRAR</button><button data-tecla="KeyX" class="botao-especial">ESPECIAL</button></div></div>
+<p class="legenda"><span>✚ Cura +25</span><span>◆ Escudo 7s</span><span>⚡ Tiro triplo 10s</span><span>✦ Munição especial +2</span></p>
 </main>
 <script type="module" src="js/main.js"></script>
 </body></html>

@@ -2,6 +2,7 @@ import { Nave } from './Nave.js';
 import { Inimigo, InimigoEspecial } from './Inimigo.js';
 import { PowerUp } from './PowerUp.js';
 import { Colisor } from './Entidade.js';
+import { terreno } from './Terreno.js';
 export const FASES=['Espaço profundo','Planeta vulcânico','Fortaleza alienígena'];
 export class Jogo {
   constructor(largura=900,altura=450) {
@@ -23,19 +24,21 @@ export class Jogo {
     this.fase++;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
     this.inimigos=[];this.projeteis=[];this.poderes=[];this.chefe=null;
     this.nave.vida+=15;
+    this.nave.x=80;this.nave.y=this.altura/2-this.nave.altura/2;
   }
   atualizar(dt,teclas=new Set()){
     if(this.estado!=='jogando')return;
     this.tempo+=dt;this.tempoFase+=dt;
     this.nave.atualizar(dt,teclas,this.largura,this.altura);
     if(teclas.has('Space'))this.projeteis.push(...this.nave.atirar());
+    if(teclas.has('KeyX'))this.projeteis.push(...this.nave.dispararEspecial(this.largura));
     // Grupos de inimigos chegam durante a fase; depois surge o chefe.
     if(this.tempoFase<16 && this.tempoFase>=this.proximoInimigo){
       this.proximoInimigo+=Math.max(0.85,1.65-this.fase*.18);
       const tipo=['comum','rapido','tanque'][this.totalInimigos%3];this.totalInimigos++;
-      const y=28+Math.random()*(this.altura-90);
+      const y=this.fase===1?28+Math.random()*(this.altura-90):115+Math.random()*Math.max(1,this.altura-270);
       this.inimigos.push(new Inimigo(this.largura-1,y,tipo,this.fase));
-      if(this.totalInimigos%3===0)this.inimigos.push(new Inimigo(this.largura-1,Math.max(8,y-100),'comum',this.fase));
+      if(this.totalInimigos%3===0)this.inimigos.push(new Inimigo(this.largura-1,Math.max(this.fase===1?8:115,y-100),'comum',this.fase));
     }
     if(this.tempoFase>=16 && !this.chefe){
       this.chefe=new InimigoEspecial(this.largura-1,this.altura/2-43,this.fase);
@@ -43,8 +46,8 @@ export class Jogo {
     }
     if(this.tempoFase>=this.proximoPoder){
       this.proximoPoder+=7;
-      const tipo=['cura','escudo','triplo'][this.totalPoderes++%3];
-      this.poderes.push(new PowerUp(this.largura-1,Math.max(15,Math.min(this.altura-40,this.nave.y)),tipo));
+      const tipo=['cura','escudo','triplo','municao'][this.totalPoderes++%4];
+      this.poderes.push(new PowerUp(this.largura-1,Colisor.limitar(this.nave.y,this.fase===1?15:120,this.altura-(this.fase===1?40:145)),tipo));
     }
     for(const e of this.inimigos){
       if(!e.ativa)continue;
@@ -52,8 +55,9 @@ export class Jogo {
       if(e.x<this.largura-e.largura)this.projeteis.push(...e.atirar());
       if(e.x+e.largura<0)e.ativa=false;
     }
-    for(const p of this.projeteis){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
+    for(const p of this.projeteis){p.atualizar(dt,this.inimigos);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
     for(const p of this.poderes){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
+    this.verificarTerreno();
     this.verificarColisoes();
     this.inimigos=this.inimigos.filter(e=>e.ativa);
     this.projeteis=this.projeteis.filter(p=>p.ativa);
@@ -70,15 +74,29 @@ export class Jogo {
       this.particulas.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vida:.3+Math.random()*.35,cor});
     }
   }
+  verificarTerreno(){
+    const blocos=terreno(this.fase,this.tempoFase,this.largura,this.altura);
+    for(const b of blocos){
+      if(Colisor.verificar(this.nave,b)){
+        this.nave.receberDano(10);
+        this.nave.y=b.lado==='cima'?b.y+b.altura:b.y-this.nave.altura;
+      }
+      for(const p of this.projeteis){
+        if(p.ativa&&!p.perfurante&&Colisor.verificar(p,b))p.ativa=false;
+      }
+    }
+  }
   verificarColisoes(){
     for(const p of this.projeteis){
       if(!p.ativa)continue;
       if(p.origem==='jogador'){
         for(const e of this.inimigos){
           if(!e.ativa||!Colisor.verificar(p,e))continue;
-          e.receberDano(p.dano);p.ativa=false;
+          if(p.perfurante&&p.atingidos.has(e))continue;
+          e.receberDano(p.dano);
+          if(p.perfurante)p.atingidos.add(e);else p.ativa=false;
           if(!e.ativa){this.pontos+=e.pontos;this.explosao(e.x+e.largura/2,e.y+e.altura/2,e.cor);}
-          break;
+          if(!p.perfurante)break;
         }
       }else if(Colisor.verificar(p,this.nave)){
         this.nave.receberDano(p.dano);p.ativa=false;
