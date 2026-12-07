@@ -1,0 +1,95 @@
+import { Nave } from './Nave.js';
+import { Inimigo, InimigoEspecial } from './Inimigo.js';
+import { PowerUp } from './PowerUp.js';
+import { Colisor } from './Entidade.js';
+export const FASES=['Espaço profundo','Planeta vulcânico','Fortaleza alienígena'];
+export class Jogo {
+  constructor(largura=900,altura=450) {
+    this.largura=largura;this.altura=altura;this.recorde=0;
+    this.iniciar();this.estado='menu';
+  }
+  iniciar(){
+    this.nave=new Nave(80,this.altura/2-15);
+    this.inimigos=[];this.projeteis=[];this.poderes=[];this.particulas=[];
+    this.fase=1;this.pontos=0;this.tempo=0;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
+    this.chefe=null;this.estado='jogando';this.totalInimigos=0;this.totalPoderes=0;
+  }
+  alternarPausa(){
+    if(this.estado==='jogando')this.estado='pausa';
+    else if(this.estado==='pausa')this.estado='jogando';
+  }
+  avancarFase(){
+    if(this.fase===3){this.estado='vitoria';return;}
+    this.fase++;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
+    this.inimigos=[];this.projeteis=[];this.poderes=[];this.chefe=null;
+    this.nave.vida+=15;
+  }
+  atualizar(dt,teclas=new Set()){
+    if(this.estado!=='jogando')return;
+    this.tempo+=dt;this.tempoFase+=dt;
+    this.nave.atualizar(dt,teclas,this.largura,this.altura);
+    if(teclas.has('Space'))this.projeteis.push(...this.nave.atirar());
+    // Grupos de inimigos chegam durante a fase; depois surge o chefe.
+    if(this.tempoFase<16 && this.tempoFase>=this.proximoInimigo){
+      this.proximoInimigo+=Math.max(0.85,1.65-this.fase*.18);
+      const tipo=['comum','rapido','tanque'][this.totalInimigos%3];this.totalInimigos++;
+      const y=28+Math.random()*(this.altura-90);
+      this.inimigos.push(new Inimigo(this.largura-1,y,tipo,this.fase));
+      if(this.totalInimigos%3===0)this.inimigos.push(new Inimigo(this.largura-1,Math.max(8,y-100),'comum',this.fase));
+    }
+    if(this.tempoFase>=16 && !this.chefe){
+      this.chefe=new InimigoEspecial(this.largura-1,this.altura/2-43,this.fase);
+      this.inimigos.push(this.chefe);
+    }
+    if(this.tempoFase>=this.proximoPoder){
+      this.proximoPoder+=7;
+      const tipo=['cura','escudo','triplo'][this.totalPoderes++%3];
+      this.poderes.push(new PowerUp(this.largura-1,Math.max(15,Math.min(this.altura-40,this.nave.y)),tipo));
+    }
+    for(const e of this.inimigos){
+      if(!e.ativa)continue;
+      e.atualizar(dt,this.altura);
+      if(e.x<this.largura-e.largura)this.projeteis.push(...e.atirar());
+      if(e.x+e.largura<0)e.ativa=false;
+    }
+    for(const p of this.projeteis){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
+    for(const p of this.poderes){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
+    this.verificarColisoes();
+    this.inimigos=this.inimigos.filter(e=>e.ativa);
+    this.projeteis=this.projeteis.filter(p=>p.ativa);
+    this.poderes=this.poderes.filter(p=>p.ativa);
+    for(const p of this.particulas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vida-=dt;}
+    this.particulas=this.particulas.filter(p=>p.vida>0);
+    this.recorde=Math.max(this.recorde,this.pontos);
+    if(this.nave.vida===0)this.estado='gameover';
+    else if(this.chefe&&!this.chefe.ativa)this.avancarFase();
+  }
+  explosao(x,y,cor){
+    for(let i=0;i<14;i++){
+      const a=Math.random()*Math.PI*2, v=30+Math.random()*120;
+      this.particulas.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vida:.3+Math.random()*.35,cor});
+    }
+  }
+  verificarColisoes(){
+    for(const p of this.projeteis){
+      if(!p.ativa)continue;
+      if(p.origem==='jogador'){
+        for(const e of this.inimigos){
+          if(!e.ativa||!Colisor.verificar(p,e))continue;
+          e.receberDano(p.dano);p.ativa=false;
+          if(!e.ativa){this.pontos+=e.pontos;this.explosao(e.x+e.largura/2,e.y+e.altura/2,e.cor);}
+          break;
+        }
+      }else if(Colisor.verificar(p,this.nave)){
+        this.nave.receberDano(p.dano);p.ativa=false;
+      }
+    }
+    for(const e of this.inimigos){
+      if(e.ativa&&Colisor.verificar(e,this.nave)){
+        this.nave.receberDano(e.dano);
+        if(e!==this.chefe){e.ativa=false;this.explosao(e.x,e.y,e.cor);}
+      }
+    }
+    for(const p of this.poderes)if(p.ativa&&Colisor.verificar(p,this.nave))p.aplicar(this.nave);
+  }
+}
