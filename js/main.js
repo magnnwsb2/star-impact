@@ -1,6 +1,7 @@
-import { Jogo, FASES } from './Jogo.js?v=4.4.0';
+import { Jogo, FASES } from './Jogo.js?v=4.5.0';
 import { Cenario } from './Cenario.js?v=4.3.0';
 import { Ranking } from './Ranking.js?v=4.3.0';
+import { desenharFogos, desenharGradeLaser } from './EfeitosFase.js?v=4.5.0';
 import { ARMAS } from './Armas.js?v=4.3.0';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
@@ -42,7 +43,7 @@ function atualizarInterface(){
   const coracoes=$('coracoes');const marca=Array.from({length:jogo.nave.vidaMaxima/20},(_,i)=>Math.max(0,Math.min(1,(jogo.nave.vida-i*20)/20)));
   const assinatura=marca.join(',');if(coracoes.dataset.vida!==assinatura){coracoes.dataset.vida=assinatura;coracoes.replaceChildren();for(const v of marca){const s=document.createElement('span');s.className='coracao';s.style.setProperty('--preenchimento',v*100+'%');s.textContent='♥';coracoes.appendChild(s);}}
   $('fase').textContent=jogo.fase===9?'BÔNUS':jogo.fase+'/8';$('pontos').textContent=jogo.pontos;$('recorde').textContent=jogo.recorde;
-  $('status').textContent=FASES[jogo.fase-1]+(jogo.chefe?' • '+jogo.chefe.nome:jogo.inimigos.some(e=>e.miniBoss&&e.ativa)?' • MINI BOSS DOURADO':'')+(jogo.nave.escudo>0?' • ESCUDO':'')+(jogo.estado==='saida_fase'?' • FASE CONCLUÍDA':'');
+  $('status').textContent=FASES[jogo.fase-1]+(jogo.chefe?' • '+jogo.chefe.nome:jogo.inimigos.some(e=>e.miniBoss&&e.ativa)?' • MINI BOSS DOURADO':'')+(jogo.nave.escudo>0?' • ESCUDO':'')+(jogo.estado==='saida_fase'?' • FASE COMPLETADA!':jogo.chefe?.especial==='aviso'?' • ATENÇÃO: LASER!':jogo.chefe?.especial==='laser'?' • ATAQUE ESPECIAL':jogo.chefe?.ativa?' • ARMA NÍVEL '+jogo.chefe.nivelAtaque:'');
   if(jogo.recorde>recordeSalvo){recordeSalvo=jogo.recorde;try{localStorage.setItem('star-impact-recorde',String(recordeSalvo));}catch{}}
   if(estadoAnterior===jogo.estado)return;
   estadoAnterior=jogo.estado;
@@ -72,10 +73,12 @@ function quadro(agora){
     ctx.textAlign='start';ctx.textBaseline='alphabetic';
   }else{
     cenario.desenhar(ctx,jogo);
+    if(jogo.estado==='saida_fase'||(jogo.estado==='pausa'&&jogo.estadoAnterior==='saida_fase'))desenharFogos(ctx,canvas.width,canvas.height,jogo.tempoSaida);
+    if(jogo.chefe?.especial)desenharGradeLaser(ctx,canvas.width,canvas.height,jogo.chefe.especial);
     for(const e of [...jogo.poderes,...jogo.inimigos,...jogo.projeteis])e.desenhar(ctx);
     jogo.nave.desenhar(ctx,jogo.tempo,jogo.estado==='saida_fase');
     for(const p of jogo.particulas){ctx.globalAlpha=Math.min(1,p.vida*2);ctx.fillStyle=p.cor;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
-    if(jogo.chefe&&jogo.chefe.ativa){ctx.fillStyle='#30192f';ctx.fillRect(280,12,340,8);ctx.fillStyle='#d98cff';ctx.fillRect(280,12,340*jogo.chefe.vida/jogo.chefe.vidaMaxima,8);}
+    if(jogo.chefe&&jogo.chefe.ativa){ctx.fillStyle='#30192f';ctx.fillRect(280,12,340,8);ctx.fillStyle=['','#d98cff','#ffb65e','#ff72c6'][jogo.chefe.nivelAtaque];ctx.fillRect(280,12,340*jogo.chefe.vida/jogo.chefe.vidaMaxima,8);for(const lim of [.1,.5,.75]){ctx.fillStyle='#ffffff';ctx.fillRect(280+340*lim,12,1,8);}}
   }
   atualizarInterface();requestAnimationFrame(quadro);
 }

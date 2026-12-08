@@ -1,8 +1,9 @@
 import { Nave } from './Nave.js?v=4.3.0';
-import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.4.0';
+import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.5.0';
 import { PowerUp } from './PowerUp.js?v=4.3.0';
 import { Colisor } from './Entidade.js?v=4.3.0';
 import { terreno } from './Terreno.js?v=4.3.0';
+import { gradeLaser } from './EfeitosFase.js?v=4.5.0';
 export { FASES } from './Fases.js?v=4.3.0';
 export class Jogo {
   constructor(largura=900,altura=450) {
@@ -49,10 +50,21 @@ export class Jogo {
       this.nave.x+=(280+Math.min(420,this.tempoSaida*250))*dt;
       for(const p of this.particulas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vida-=dt;}
       this.particulas=this.particulas.filter(p=>p.vida>0);
-      if(this.nave.x>this.largura+20)this.avancarFase();
+      if(this.nave.x>this.largura+20&&this.tempoSaida>=2.7)this.avancarFase();
       return;
     }
     if(this.estado!=='jogando')return;
+    // Durante o especial, as ondas e o cenário ficam congelados.
+    if(this.chefe?.especial){
+      this.tempo+=dt;this.nave.atualizar(dt,teclas,this.largura,this.altura);
+      this.chefe.atualizar(dt,this.altura,this.nave,this.largura);
+      this.verificarTerreno();
+      if(this.chefe.especial==='laser'&&!this.chefe.especialAtingiu&&gradeLaser(this.largura,this.altura).some(b=>Colisor.verificar(this.nave,b))){
+        if(this.nave.receberDano(30))this.chefe.especialAtingiu=true;
+      }
+      if(this.nave.vida===0)this.estado='gameover';
+      return;
+    }
     this.tempo+=dt;this.tempoFase+=dt;
     this.nave.atualizar(dt,teclas,this.largura,this.altura);
     if(teclas.has('Space'))this.projeteis.push(...this.nave.atirar(this.largura));
@@ -98,6 +110,7 @@ export class Jogo {
     for(const p of this.poderes){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
     this.verificarTerreno();
     this.verificarColisoes();
+    if(this.chefe?.especial){this.projeteis=[];this.inimigos=this.inimigos.filter(e=>e.ativa);if(this.nave.vida===0)this.estado='gameover';return;}
     this.inimigos=this.inimigos.filter(e=>e.ativa);
     this.inimigos.push(...reforcos.slice(0,Math.max(0,18-this.inimigos.length)));
     this.projeteis=this.projeteis.filter(p=>p.ativa);

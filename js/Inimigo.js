@@ -109,9 +109,23 @@ export class InimigoEspecial extends Inimigo {
     this.vidaMaxima=this.dados.vida;this.vida=this.vidaMaxima;
     this.dano=35;this.pontos=1000+fase*100;this.cor=this.dados.cor;
     this.fase=fase;this.amplitude=this.dados.amplitude;this.rajada=0;this.flashDano=0;
+    this.especial=null;this.especialUsado=false;this.tempoEspecial=0;this.especialAtingiu=false;
+  }
+  get nivelAtaque(){return this.vida<=this.vidaMaxima*.5?3:this.vida<=this.vidaMaxima*.75?2:1;}
+  get vulneravel(){return super.vulneravel&&!this.especial;}
+  atualizarEspecial(dt){
+    if(!this.especial)return;
+    this.tempoEspecial-=dt;
+    if(this.tempoEspecial<=0&&this.especial==='aviso'){
+      this.especial='laser';this.tempoEspecial=.9;
+    }else if(this.tempoEspecial<=0){
+      this.especial=null;this.tempoEspecial=0;this.recarga=.65;
+    }
   }
   atualizar(dt, altura, nave, largura=900) {
-    this.tempo+=dt;this.recarga-=dt;this.flashDano=Math.max(0,this.flashDano-dt);
+    this.tempo+=dt;this.flashDano=Math.max(0,this.flashDano-dt);
+    if(this.especial){this.atualizarEspecial(dt);return;}
+    this.recarga-=dt;
     this.x=Math.max(largura-this.largura-65,this.x-95*dt);
     const amplitude=[2,3,5,7,8].includes(this.fase)?Math.min(this.amplitude,Math.max(0,(altura-this.altura)/2-120)):this.amplitude;
     this.y=(altura-this.altura)/2+Math.sin(this.tempo*this.dados.ritmo)*amplitude;
@@ -119,16 +133,31 @@ export class InimigoEspecial extends Inimigo {
   receberDano(dano){
     // A nave-mãe tem um escudo intermitente; o laser e o míssil o atravessam.
     if(this.fase===6&&Math.floor(this.tempo)%4<2&&dano<4.5)dano=Math.max(.25,dano/3);
+    if(!this.vulneravel||dano<=0)return;
+    // O especial acontece uma vez mesmo se um golpe ultrapassar 10%.
+    if(!this.especialUsado&&this.vida-dano<=this.vidaMaxima*.1){
+      this.vida=Math.max(this.vida-dano,this.vidaMaxima*.1);
+      this.especialUsado=true;this.especial='aviso';this.tempoEspecial=1.5;this.especialAtingiu=false;
+      this.flashDano=.09;return;
+    }
+    const nivel=this.nivelAtaque;
     super.receberDano(dano);
+    if(this.nivelAtaque>nivel)this.recarga=Math.min(this.recarga,.4);
     if(dano>0)this.flashDano=.09;
   }
   atirar(nave) {
-    if(this.recarga>0)return [];
-    this.recarga=this.dados.intervalo;this.rajada++;
+    if(!this.vulneravel||this.recarga>0)return [];
+    const nivel=this.nivelAtaque;
+    this.recarga=this.dados.intervalo*(nivel===1?1:nivel===2?.8:.65);this.rajada++;
     let tiros=this.dados.tiros;
+    if(nivel>=2)tiros=[...new Set([...tiros,-100,0,100])].sort((a,b)=>a-b);
+    if(nivel===3)tiros=[...new Set([...tiros,-160,-80,0,80,160])].sort((a,b)=>a-b);
     if(this.fase===7&&nave)tiros=tiros.map(v=>v+Colisor.limitar((nave.y-this.y)*.7,-100,100));
-    if(this.fase===8&&this.vida<this.vidaMaxima/2)this.recarga*=.8;
-    return tiros.map(vy=>new Projetil(this.x-12,this.y+this.altura/2,-240-this.fase*5,vy,15,'inimigo'));
+    return tiros.map(vy=>{
+      const p=new Projetil(this.x-12,this.y+this.altura/2,-240-this.fase*5-(nivel-1)*30,vy,15+(nivel-1)*3,'inimigo');
+      if(nivel>1){p.cor=nivel===2?'#ffb65e':'#ff72c6';p.largura=nivel===2?16:22;p.altura=nivel===2?6:8;}
+      return p;
+    });
   }
   desenhar(ctx) {
     if(this.dados.forma==='piranha'){desenharPiranha(ctx,this);return;}

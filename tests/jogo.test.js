@@ -1,3 +1,4 @@
+import { gradeLaser, pontosFogos, FRASE_FOGOS, desenharFogos, desenharGradeLaser } from '../js/EfeitosFase.js?v=4.5.0';
 import { MODELOS_INIMIGOS, SPRITES_INIMIGOS } from '../js/SpriteInimigos.js?v=4.4.0';
 import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.3.0';
 import { SPRITE_NAVE } from '../js/SpriteNave.js?v=4.3.0';
@@ -5,10 +6,10 @@ import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.3.0';
 import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo } from '../js/Jogo.js?v=4.4.0';
+import { Jogo } from '../js/Jogo.js?v=4.5.0';
 import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
 import { Nave } from '../js/Nave.js?v=4.3.0';
-import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.4.0';
+import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.5.0';
 import { Projetil } from '../js/Projetil.js?v=4.3.0';
 import { PowerUp } from '../js/PowerUp.js?v=4.3.0';
 test('herança, super e atributos privados com getters e setters',()=>{
@@ -55,7 +56,7 @@ test('oito chefes, fase bônus por recorde e vitória',()=>{
   const j=new Jogo();j.iniciar();j.atualizar(2.1);const nomes=new Set();
   for(let f=1;f<=8;f++){
     j.tempoFase=16;j.atualizar(.01);assert.ok(j.chefe instanceof InimigoEspecial);
-    nomes.add(j.chefe.nome);j.chefe.receberDano(10000);j.atualizar(.01);
+    nomes.add(j.chefe.nome);j.chefe.receberDano(10000);j.chefe.atualizarEspecial(1.5);j.chefe.atualizarEspecial(.9);j.chefe.receberDano(10000);j.atualizar(.01);
     assert.equal(j.estado,'saida_fase');j.atualizar(4);assert.equal(j.estado,'intro_fase');j.atualizar(2.1);
     assert.equal(j.estado,'jogando');
   }
@@ -290,4 +291,46 @@ test('mini boss lança reforços no fluxo real da fase',()=>{
  const j=new Jogo();j.iniciar();j.atualizar(2);j.nave.escudo=100;
  const e=new Inimigo(700,200,'dourado');e.tempo=3.99;j.inimigos=[e];j.miniBossSpawnado=true;j.proximoInimigo=100;
  j.atualizar(.05);assert.equal(j.inimigos.length,3);assert.equal(e.reforcosEnviados,1);
+});
+
+test('todos os chefes trocam de arma a 75 e 50 por cento',()=>{
+ for(let i=1;i<=8;i++){
+  const b=new InimigoEspecial(800,100,i);b.recarga=0;const a=b.atirar();
+  b.vida=b.vidaMaxima*.75;b.recarga=0;const c=b.atirar();
+  b.vida=b.vidaMaxima*.5;b.recarga=0;const d=b.atirar();
+  assert.equal(b.nivelAtaque,3);assert.ok(c.length>=a.length&&d.length>=c.length);
+  assert.ok(c[0].dano>a[0].dano&&d[0].dano>c[0].dano);
+ }
+});
+test('especial de 10 por cento obrigatório uma vez, inclusive com golpe fatal',()=>{
+ const b=new InimigoEspecial(800,100,1);b.receberDano(999);
+ assert.equal(b.vida,5);assert.equal(b.especial,'aviso');assert.ok(!b.vulneravel);
+ b.receberDano(99);assert.equal(b.vida,5);assert.equal(b.atirar().length,0);
+ b.atualizarEspecial(1.5);assert.equal(b.especial,'laser');
+ b.atualizarEspecial(.9);assert.equal(b.especial,null);assert.ok(b.vulneravel);
+ b.receberDano(99);assert.equal(b.ativa,false);
+});
+test('grade tem quadrados com espaço para duas naves e corredor central',()=>{
+ const feixes=gradeLaser(900,450);assert.equal(feixes.length,7);
+ for(const x of [25,175,325,475]){
+  const a=new Nave(x,195),b=new Nave(x+48,195);
+  assert.ok(!feixes.some(r=>Colisor.verificar(a,r)||Colisor.verificar(b,r)));
+ }
+ assert.ok(feixes.some(r=>Colisor.verificar(new Nave(145,195),r)));
+});
+test('aviso não causa dano, laser causa dano uma vez, quadrado seguro protege',()=>{
+ const j=new Jogo();j.iniciar();j.atualizar(2);j.chefe=new InimigoEspecial(720,160,1);j.chefe.receberDano(1000);
+ j.nave.x=145;j.nave.y=195;j.atualizar(.5);assert.equal(j.nave.vida,100);
+ j.atualizar(1);assert.equal(j.chefe.especial,'laser');assert.equal(j.nave.vida,70);
+ j.atualizar(.5);assert.equal(j.nave.vida,70);j.atualizar(.4);assert.equal(j.chefe.especial,null);
+ const k=new Jogo();k.iniciar();k.atualizar(2);k.chefe=new InimigoEspecial(720,160,1);k.chefe.receberDano(1000);
+ k.nave.x=25;k.nave.y=195;k.atualizar(1.5);assert.equal(k.nave.vida,100);
+});
+test('celebração permanece tempo suficiente e forma frase com partículas',()=>{
+ const j=new Jogo();j.iniciar();j.atualizar(2);j.nave.x=890;j.concluirFase();j.atualizar(1);assert.equal(j.estado,'saida_fase');
+ assert.equal(FRASE_FOGOS,'FASE COMPLETADA!');assert.ok(pontosFogos(900,450).length>150);
+ assert.ok(pontosFogos(900,450).every(p=>p.x>0&&p.x<900&&p.y>0&&p.y<450));
+ let n=0;const ctx={save(){},restore(){},fillRect(){n++;}};
+ desenharFogos(ctx,900,450,1.4);assert.ok(n>300);desenharGradeLaser(ctx,900,450,'laser');
+ j.atualizar(2);assert.equal(j.estado,'intro_fase');assert.equal(j.fase,2);
 });
