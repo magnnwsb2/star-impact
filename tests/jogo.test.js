@@ -12,9 +12,9 @@ import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=5.1.0';
 import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo, ONDAS, VIDAS_POR_FASE } from '../js/Jogo.js?v=5.1.0';
+import { Jogo, ONDAS, VIDAS_POR_FASE } from '../js/Jogo.js?v=5.1.0&ui=2';
 import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
-import { Nave } from '../js/Nave.js?v=5.1.0';
+import { Nave } from '../js/Nave.js?v=5.1.0&ui=2';
 import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=5.1.0';
 import { Projetil, ProjetilTeleguiado } from '../js/Projetil.js?v=5.1.0';
 import { PowerUp } from '../js/PowerUp.js?v=5.1.0';
@@ -495,4 +495,21 @@ test('projétil inimigo guiado curva rumo ao jogador e expira',()=>{
 });
 test('resistência dos inimigos comuns cresce por setor',()=>{
  for(const tipo of ['verde','azul','laranja','vermelho','dourado'])assert.equal(new Inimigo(0,0,tipo,8).vida,new Inimigo(0,0,tipo,1).vida+3);
+});
+
+test('mouse segue centro do cursor com velocidade máxima preservada e sem ultrapassar destino',()=>{
+ const n=new Nave(100,100),t=new Set();t.alvoMouse={x:800,y:400};
+ const x=n.x,y=n.y;n.atualizar(.05,t,900,450);assert.ok(Math.abs(Math.hypot(n.x-x,n.y-y)-13)<1e-7);
+ t.alvoMouse={x:n.x+24+2,y:n.y+15+3};const ax=n.x+2,ay=n.y+3;n.atualizar(.05,t,900,450);assert.ok(Math.abs(n.x-ax)<1e-7&&Math.abs(n.y-ay)<1e-7);
+ n.atualizar(.05,t,900,450);assert.ok(Math.abs(n.x-ax)<1e-7&&Math.abs(n.y-ay)<1e-7);
+});
+test('mouse respeita limites da tela e comando manual',()=>{
+ const n=new Nave(100,100),t=new Set();t.alvoMouse={x:-100,y:900};
+ for(let i=0;i<100;i++)n.atualizar(.05,t,900,450);assert.equal(n.x,0);assert.equal(n.y,420);
+ t.add('ArrowRight');n.atualizar(.1,t,900,450);assert.equal(n.x,26);assert.equal(n.y,420);
+});
+test('disparo contínuo respeita recarga, pausas e introdução',()=>{
+ const j=new Jogo();j.iniciar();const t=new Set(['Space']);j.atualizar(1,t);assert.equal(j.projeteis.length,0);j.atualizar(1,t);assert.equal(j.projeteis.length,0);
+ j.atualizar(.01,t);assert.equal(j.projeteis.filter(p=>p.origem==='jogador').length,1);j.atualizar(.01,t);assert.equal(j.projeteis.filter(p=>p.origem==='jogador').length,1);
+ j.alternarPausa();j.atualizar(1,t);assert.equal(j.projeteis.filter(p=>p.origem==='jogador').length,1);
 });

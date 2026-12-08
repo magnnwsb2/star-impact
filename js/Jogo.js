@@ -1,4 +1,4 @@
-import { Nave } from './Nave.js?v=5.1.0';
+import { Nave } from './Nave.js?v=5.1.0&ui=2';
 import { Inimigo, InimigoEspecial } from './Inimigo.js?v=5.1.0';
 import { PowerUp } from './PowerUp.js?v=5.1.0';
 import { Colisor } from './Entidade.js?v=4.3.0';

@@ -1,11 +1,11 @@
-import { Jogo, FASES, ONDAS } from './Jogo.js?v=5.1.0';
+import { Jogo, FASES, ONDAS } from './Jogo.js?v=5.1.0&ui=2';
 import { Cenario } from './Cenario.js?v=4.8.0';
 import { Ranking } from './Ranking.js?v=4.3.0';
 import { desenharFogos, desenharGradeLaser } from './EfeitosFase.js?v=4.7.0';
 import { desenharDerrotaChefe } from './DerrotasChefes.js?v=5.1.0';
 import { Sons } from './Sons.js?v=4.8.0';
 import { ARMAS } from './Armas.js?v=5.1.0';
-import { Entrada, direcoesJoystick } from './Controles.js?ui=1';
+import { Entrada, direcoesJoystick, pontoMouse } from './Controles.js?ui=2';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const jogo=new Jogo(canvas.width,canvas.height);
@@ -19,11 +19,14 @@ jogo.recorde=Math.max(jogo.recorde,...ranking.map(x=>x.pontos),0);
 const recordeInicial=jogo.recorde;let recordeSalvo=recordeInicial,ultimo=performance.now(),estadoAnterior='';
 const teclasValidas=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyP','Escape'];
 const app=$('jogo-app'),joystick=$('joystick'),manopla=$('joystick-manopla'),tiroTouch=$('tiro-touch'),botaoTela=$('tela-cheia');
-let dedoJoystick=null,ampliado=false,trocandoTela=false;
+let dedoJoystick=null,ampliado=false,trocandoTela=false,mouseCapturado=null;
+const autoTiro=$('auto-tiro');
+autoTiro.onclick=()=>{entrada.automatico=!entrada.automatico;autoTiro.textContent=entrada.automatico?'AUTO: ON':'AUTO: OFF';autoTiro.setAttribute('aria-pressed',String(entrada.automatico));};
 const dedosTiro=new Set();
 function moverManopla(x=0,y=0){manopla.style.setProperty('--dx',x+'px');manopla.style.setProperty('--dy',y+'px');}
 function limparControles(){
- const j=dedoJoystick,t=[...dedosTiro];dedoJoystick=null;dedosTiro.clear();entrada.limpar();moverManopla();tiroTouch.dataset.pressionado='false';
+ const j=dedoJoystick,t=[...dedosTiro],m=mouseCapturado;dedoJoystick=null;mouseCapturado=null;dedosTiro.clear();entrada.limpar();moverManopla();tiroTouch.dataset.pressionado='false';
+ if(m!==null&&canvas.hasPointerCapture?.(m))canvas.releasePointerCapture(m);
  if(j!==null&&joystick.hasPointerCapture?.(j))joystick.releasePointerCapture(j);
  for(const id of t)if(tiroTouch.hasPointerCapture?.(id))tiroTouch.releasePointerCapture(id);
 }
@@ -57,6 +60,7 @@ window.addEventListener('keydown',e=>{
  if(!teclasValidas.includes(e.code))return;
  e.preventDefault();
  if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){limparControles();jogo.alternarPausa();return;}
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(e.code))entrada.moverMouse(null);
  entrada.pressionar(e.code);
 });
 window.addEventListener('keyup',e=>entrada.soltar(e.code));
@@ -69,7 +73,7 @@ function atualizarJoystick(e){
 }
 joystick.addEventListener('pointerdown',e=>{
  if(jogo.estado!=='jogando'||dedoJoystick!==null||(e.pointerType==='mouse'&&e.button!==0))return;
- e.preventDefault();dedoJoystick=e.pointerId;joystick.setPointerCapture(e.pointerId);atualizarJoystick(e);
+ e.preventDefault();entrada.moverMouse(null);dedoJoystick=e.pointerId;joystick.setPointerCapture(e.pointerId);atualizarJoystick(e);
 });
 joystick.addEventListener('pointermove',e=>{if(e.pointerId===dedoJoystick){e.preventDefault();atualizarJoystick(e);}});
 for(const evento of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(evento,e=>{
@@ -82,7 +86,28 @@ tiroTouch.addEventListener('pointerdown',e=>{
 for(const evento of ['pointerup','pointercancel','lostpointercapture'])tiroTouch.addEventListener(evento,e=>{
  if(!dedosTiro.delete(e.pointerId))return;entrada.soltarToque(e.pointerId);tiroTouch.dataset.pressionado=String(dedosTiro.size>0);
 });
-for(const el of [joystick,tiroTouch])el.addEventListener('contextmenu',e=>e.preventDefault());
+// Mouse: seguir o cursor apenas dentro do campo, com botão esquerdo para disparar.
+function alvoDoMouse(e,limitar=false){return pontoMouse(e.clientX,e.clientY,canvas.getBoundingClientRect(),canvas.width,canvas.height,limitar);}
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||jogo.estado!=='jogando')return;
+ if(mouseCapturado===e.pointerId&&!(e.buttons&1)){soltarMouse(e);return;}
+ entrada.moverMouse(alvoDoMouse(e,mouseCapturado===e.pointerId));
+});
+canvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse'||e.button!==0||jogo.estado!=='jogando')return;
+ const alvo=alvoDoMouse(e);if(!alvo)return;
+ e.preventDefault();mouseCapturado=e.pointerId;canvas.setPointerCapture(e.pointerId);entrada.moverMouse(alvo);entrada.iniciarDisparoMouse();
+});
+function soltarMouse(e){
+ if(e.pointerId!==mouseCapturado)return;
+ mouseCapturado=null;entrada.pararDisparoMouse();entrada.moverMouse(e.type==='pointercancel'?null:alvoDoMouse(e));
+ if(canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+}
+canvas.addEventListener('pointerup',soltarMouse);
+canvas.addEventListener('pointercancel',e=>{if(e.pointerId===mouseCapturado){soltarMouse(e);entrada.limparMouse();}});
+canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===mouseCapturado){mouseCapturado=null;entrada.limparMouse();}});
+canvas.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mouseCapturado===null)entrada.moverMouse(null);});
+for(const el of [joystick,tiroTouch,canvas])el.addEventListener('contextmenu',e=>e.preventDefault());
 atualizarTela();
 $('ranking').onclick=()=>{limparControles();if(['jogando','intro_fase','saida_fase'].includes(jogo.estado))jogo.alternarPausa();renderRanking();$('top-scores').hidden=false;};
 $('fechar-ranking').onclick=()=>{$('top-scores').hidden=true;};
@@ -121,7 +146,7 @@ function atualizarInterface(){
 }
 function quadro(agora){
   const dt=Math.min((agora-ultimo)/1000,.05);ultimo=agora;
-  jogo.atualizar(dt,entrada.teclas());
+  jogo.atualizar(dt,entrada.teclas(jogo.estado==='jogando'));
   if(jogo.estado==='intro_fase'){
     ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.textAlign='center';ctx.textBaseline='middle';

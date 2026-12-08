@@ -29,8 +29,18 @@ export class Nave extends Entidade {
   atualizar(dt, teclas, largura, altura) {
     let dx = Number(teclas.has('ArrowRight') || teclas.has('KeyD')) - Number(teclas.has('ArrowLeft') || teclas.has('KeyA'));
     let dy = Number(teclas.has('ArrowDown') || teclas.has('KeyS')) - Number(teclas.has('ArrowUp') || teclas.has('KeyW'));
-    this.inclinacao+= (dy*2-this.inclinacao)*Math.min(1,dt*12);
-    if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
+    if(teclas.alvoMouse&&Number.isFinite(teclas.alvoMouse.x)&&Number.isFinite(teclas.alvoMouse.y)&&!dx&&!dy){
+      const alvoX=Colisor.limitar(teclas.alvoMouse.x-this.largura/2,0,largura-this.largura);
+      const alvoY=Colisor.limitar(teclas.alvoMouse.y-this.altura/2,0,altura-this.altura);
+      const distX=alvoX-this.x,distY=alvoY-this.y,dist=Math.hypot(distX,distY);
+      // Deslocamento limitado à mesma velocidade do teclado; sem saltos ou ultrapassar o cursor.
+      const passo=this.velocidade*dt;
+      if(dist>0&&passo>0){const divisor=Math.max(dist,passo);dx=distX/divisor;dy=distY/divisor;}
+      this.inclinacao+=(dy*2-this.inclinacao)*Math.min(1,dt*12);
+    }else{
+      this.inclinacao+=(dy*2-this.inclinacao)*Math.min(1,dt*12);
+      if(dx&&dy){dx*=Math.SQRT1_2;dy*=Math.SQRT1_2;}
+    }
     this.x = Colisor.limitar(this.x + dx * this.velocidade * dt, 0, largura - this.largura);
     this.y = Colisor.limitar(this.y + dy * this.velocidade * dt, 0, altura - this.altura);
     for (const t of ['recarga','invulneravel','escudo','tempoArma']) this[t] = Math.max(0, this[t] - dt);

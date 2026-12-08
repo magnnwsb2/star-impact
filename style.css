@@ -70,3 +70,10 @@ body.interface-ampliada{overflow:hidden}
  .janela h2{font-size:24px}
  .janela p{font-size:11px;margin:5px 0}
 }
+
+/* Tiro automático opcional nos dispositivos de toque. */
+#auto-tiro{display:none;border-color:#5286a5}
+#auto-tiro[aria-pressed="true"]{background:#174c3d;border-color:#62dca4;color:#a6ffcf}
+@media(any-pointer:coarse),(max-width:700px){#auto-tiro{display:inline-block}}
+@media(any-pointer:fine){#canvas{cursor:crosshair}}
+#canvas{user-select:none;-webkit-user-select:none}
