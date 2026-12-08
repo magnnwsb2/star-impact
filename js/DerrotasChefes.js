@@ -3,7 +3,7 @@ import { quadroChefe, PALETAS_CHEFES, desenharChefe } from './SpritesChefes.js?v
 import { desenharDerrotaPiranha } from './SpritePiranha.js?v=5.1.0';
 // Somente apresentação: nenhuma colisão ou estado de combate é alterado.
 export const DERROTAS={
- 1:'PIRANHA À MODA ESPACIAL',
+ 1:'CALDO DE PIRANHA',
  2:'LAGOSTA ESPACIAL',
  3:'SUCATA DE LUXO',
  4:'SUSHI ASTRAL',
@@ -105,9 +105,41 @@ function sucata(ctx,x,y,t,fase){
  }
  faiscas(ctx,x,y+5,t,pal[5],12);
 }
+// O primeiro chefe termina em uma tigela de caldo, com vapor e temperos.
+function caldoPiranha(ctx,x,y,t){
+ oval(ctx,x,y+38,76,10,'#202c41');
+ for(let j=0;j<42;j+=2){
+  const rx=Math.round(69*Math.sqrt(Math.max(0,1-(j/44)**2)));
+  rect(ctx,x-rx,y+j,2*rx,2,j<8?'#46798c':j<27?'#346478':'#244757');
+  rect(ctx,x-rx+7,y+j,6,2,'#6ba7b7');
+ }
+ oval(ctx,x,y,73,24,'#244757');
+ oval(ctx,x,y-2,71,22,'#c6e4de');
+ oval(ctx,x,y-2,64,17,'#a65b30');
+ oval(ctx,x,y-3,59,14,'#e2a044');
+ for(let i=0;i<10;i++){
+  const xx=x-44+(i*23%88),yy=y-11+(i*7%20);
+  rect(ctx,xx,yy,7,3,i%2?'#f7c477':'#b95d3d');
+  if(i%3===0)rect(ctx,xx+2,yy-2,4,2,'#5d9b42');
+ }
+ // Cauda rosada e pedaços de peixe reconhecíveis acima do caldo.
+ for(let j=0;j<15;j++){const w=3+Math.round(j*.75);rect(ctx,x+23-j*.25,y-26+j,w,2,'#963c65');rect(ctx,x+24-j*.25,y-26+j,Math.max(1,w-4),1,'#eb8c9b');}
+ oval(ctx,x-15,y-5,15,8,'#9b425a');oval(ctx,x-15,y-6,11,5,'#edb0a2');
+ for(let i=0;i<4;i++)rect(ctx,x-21+i*4,y-8,2,4,'#f6dbc0');
+ for(let i=0;i<5;i++){const xx=x-48+i*21,yy=y-5+Math.sin(t*5+i)*3;oval(ctx,xx,yy,3,2,'#f9d18a');}
+ rect(ctx,x+48,y-29,5,27,'#aab9c1');rect(ctx,x+49,y-31,3,8,'#e5eef0');oval(ctx,x+49,y-3,9,4,'#b8c9d3');
+ vapor(ctx,x,y-19,t);
+}
 export function desenharDerrotaChefe(ctx,e,tempo,largura,altura){
  if(!e||e.ativa||tempo<0||!DERROTAS[e.fase])return;
- if(e.fase===1){desenharDerrotaPiranha(ctx,e,tempo,largura,altura);return;}
+ if(e.fase===1){
+  if(tempo<1.2){desenharDerrotaPiranha(ctx,e,tempo,largura,altura);return;}
+  const x=largura*.70,y=altura*.65;
+  ctx.save();caldoPiranha(ctx,x,y,tempo);
+  ctx.font='bold 17px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  rect(ctx,x-109,y+49,218,26,'#142033');ctx.fillStyle='#ffe6a4';ctx.fillText(DERROTAS[1],Math.round(x),Math.round(y+62));
+  ctx.restore();return;
+ }
  const x=largura*.70,y=altura*.65,t=clamp((tempo-.30)/.85),s=1-(1-t)**3;
  ctx.save();
  if(tempo<.30){

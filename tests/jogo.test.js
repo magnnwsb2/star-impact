@@ -1,6 +1,6 @@
 import { quadroArteChefe, desenharArteChefe } from '../js/ArteChefes.js?v=5.0.0';
 import { quadroPiranhaDetalhado } from '../js/SpritePiranha.js?v=5.1.0';
-import { DERROTAS, desenharDerrotaChefe } from '../js/DerrotasChefes.js?v=5.1.0';
+import { DERROTAS, desenharDerrotaChefe } from '../js/DerrotasChefes.js?v=5.1.0&ui=6';
 import { terreno } from '../js/Terreno.js?v=4.8.0';
 import { DESIGN_CHEFES, quadroChefe } from '../js/SpritesChefes.js?v=5.0.0';
 import { desenharDerrotaPiranha } from '../js/SpritePiranha.js?v=5.1.0';
@@ -427,7 +427,7 @@ test('oito chefes possuem cenas de derrota próprias sem alterar seus estados',(
   const ctx={save(){},restore(){},translate(){},strokeRect(){},fillStyle:'',fillRect(x,y,w,h){assert.ok([x,y,w,h].every(Number.isFinite));assert.ok(w>=0&&h>=0);r.push([x,y,w,h,this.fillStyle]);},fillText(t){labels.push(t);}};
   for(const t of [0,.2,.5,1.2,1.8,3.7])desenharDerrotaChefe(ctx,e,t,900,450);
   assert.ok(r.length>100);assert.equal(JSON.stringify(e),antes);
-  if(i>1)assert.ok(labels.includes(DERROTAS[i]));
+  assert.ok(labels.includes(DERROTAS[i]));
   formas.add(JSON.stringify(r));
  }
  assert.equal(formas.size,8);
@@ -512,4 +512,10 @@ test('disparo contínuo respeita recarga, pausas e introdução',()=>{
  const j=new Jogo();j.iniciar();const t=new Set(['Space']);j.atualizar(1,t);assert.equal(j.projeteis.length,0);j.atualizar(1,t);assert.equal(j.projeteis.length,0);
  j.atualizar(.01,t);assert.equal(j.projeteis.filter(p=>p.origem==='jogador').length,1);j.atualizar(.01,t);assert.equal(j.projeteis.filter(p=>p.origem==='jogador').length,1);
  j.alternarPausa();j.atualizar(1,t);assert.equal(j.projeteis.filter(p=>p.origem==='jogador').length,1);
+});
+
+test('primeiro chefe vira caldo de piranha com legenda e tigela',()=>{
+ const e=new InimigoEspecial(700,160,1);e.vida=0;e.ativa=false;const labels=[],cores=[];
+ const ctx={save(){},restore(){},fillRect(){cores.push(this.fillStyle);},fillText(t){labels.push(t);},translate(){}};
+ desenharDerrotaChefe(ctx,e,2,900,450);assert.ok(labels.includes('CALDO DE PIRANHA'));assert.ok(cores.includes('#e2a044'));assert.equal(e.vida,0);
 });
