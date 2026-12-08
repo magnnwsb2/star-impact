@@ -1,7 +1,7 @@
 import { Entidade, Colisor } from './Entidade.js';
 import { Projetil } from './Projetil.js';
-import { CHEFES } from './Fases.js';
-import { desenharPiranha } from './SpritePiranha.js';
+import { CHEFES } from './Fases.js?v=4.2.1';
+import { desenharPiranha } from './SpritePiranha.js?v=4.2.1';
 export class Inimigo extends Entidade {
   #vida;
   constructor(x, y, tipo = 'comum', fase = 1) {

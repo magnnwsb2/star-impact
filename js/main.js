@@ -1,4 +1,4 @@
-import { Jogo, FASES } from './Jogo.js';
+import { Jogo, FASES } from './Jogo.js?v=4.2.1';
 import { Cenario } from './Cenario.js';
 import { Ranking } from './Ranking.js';
 import { ARMAS } from './Armas.js';

@@ -1,13 +1,13 @@
-import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js';
+import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.2.1';
 import { SPRITE_NAVE } from '../js/SpriteNave.js';
 import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js';
 import { Ranking } from '../js/Ranking.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo } from '../js/Jogo.js';
+import { Jogo } from '../js/Jogo.js?v=4.2.1';
 import { Entidade, Colisor } from '../js/Entidade.js';
 import { Nave } from '../js/Nave.js';
-import { Inimigo, InimigoEspecial } from '../js/Inimigo.js';
+import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.2.1';
 import { Projetil } from '../js/Projetil.js';
 import { PowerUp } from '../js/PowerUp.js';
 test('herança, super e atributos privados com getters e setters',()=>{

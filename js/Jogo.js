@@ -1,9 +1,9 @@
 import { Nave } from './Nave.js';
-import { Inimigo, InimigoEspecial } from './Inimigo.js';
+import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.2.1';
 import { PowerUp } from './PowerUp.js';
 import { Colisor } from './Entidade.js';
 import { terreno } from './Terreno.js';
-export { FASES } from './Fases.js';
+export { FASES } from './Fases.js?v=4.2.1';
 export class Jogo {
   constructor(largura=900,altura=450) {
     this.largura=largura;this.altura=altura;this.recorde=0;
