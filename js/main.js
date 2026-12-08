@@ -1,8 +1,8 @@
-import { Jogo, FASES, ONDAS } from './Jogo.js?v=4.8.0';
+import { Jogo, FASES, ONDAS } from './Jogo.js?v=4.9.0';
 import { Cenario } from './Cenario.js?v=4.8.0';
 import { Ranking } from './Ranking.js?v=4.3.0';
 import { desenharFogos, desenharGradeLaser } from './EfeitosFase.js?v=4.7.0';
-import { desenharDerrotaPiranha } from './SpritePiranha.js?v=4.7.0';
+import { desenharDerrotaChefe } from './DerrotasChefes.js?v=4.9.0';
 import { Sons } from './Sons.js?v=4.8.0';
 import { ARMAS } from './Armas.js?v=4.6.0';
 const $=id=>document.getElementById(id);
@@ -80,7 +80,7 @@ function quadro(agora){
     if(jogo.estado==='saida_fase'||(jogo.estado==='pausa'&&jogo.estadoAnterior==='saida_fase'))desenharFogos(ctx,canvas.width,canvas.height,jogo.tempoSaida);
     if(jogo.chefe?.especial)desenharGradeLaser(ctx,canvas.width,canvas.height,jogo.chefe.especial,jogo.chefe.gradeEspecial??undefined,jogo.chefe.tempoEspecial);
     for(const e of [...jogo.poderes,...jogo.inimigos,...jogo.projeteis])e.desenhar(ctx);
-    if(jogo.fase===1&&(jogo.estado==='saida_fase'||(jogo.estado==='pausa'&&jogo.estadoAnterior==='saida_fase')))desenharDerrotaPiranha(ctx,jogo.chefe,jogo.tempoSaida,canvas.width,canvas.height);
+    if(jogo.estado==='saida_fase'||(jogo.estado==='pausa'&&jogo.estadoAnterior==='saida_fase'))desenharDerrotaChefe(ctx,jogo.chefe,jogo.tempoSaida,canvas.width,canvas.height);
     jogo.nave.desenhar(ctx,jogo.tempo,jogo.estado==='saida_fase');
     for(const p of jogo.particulas){ctx.globalAlpha=Math.min(1,p.vida*2);ctx.fillStyle=p.cor;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
     if(jogo.chefe&&jogo.chefe.ativa){ctx.fillStyle='#30192f';ctx.fillRect(280,12,340,8);ctx.fillStyle=['','#d98cff','#ffb65e','#ff72c6'][jogo.chefe.nivelAtaque];ctx.fillRect(280,12,340*jogo.chefe.vida/jogo.chefe.vidaMaxima,8);for(const lim of [.1,.5,.75]){ctx.fillStyle='#ffffff';ctx.fillRect(280+340*lim,12,1,8);}}

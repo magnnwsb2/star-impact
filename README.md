@@ -52,3 +52,6 @@ Designs aprovados: Escorpião A, Couraçado B, Medusa Astral B, Serpente B, Nave
 
 ## Polimento v4.8.0
 Coletáveis pixel art; montanhas e cavernas em fatias de 10px com colisão correspondente; estruturas mecânicas detalhadas; efeitos Web Audio sintetizados com botão de som; corações por fase (1, 2, 2, 3, 3, 4, 4, 5) e celebração de 3,8s. Tempos de combate e vida máxima permanecem iguais.
+
+## Animações de derrota v4.9.0
+Todos os chefões têm cenas de derrota: Piranha no prato, Escorpião vira lagosta, Couraçado vira sucata, Medusa Astral vira sushi, Serpente se desmonta, Nave-mãe vira destroços, Kraken vira espetinhos e Medusa Biomecânica perde coroa e núcleo. As cenas são somente gráficas e usam os 3,8 segundos de celebração já existentes.

@@ -1,5 +1,6 @@
+import { DERROTAS, desenharDerrotaChefe } from '../js/DerrotasChefes.js?v=4.9.0';
 import { terreno } from '../js/Terreno.js?v=4.8.0';
-import { DESIGN_CHEFES, quadroChefe } from '../js/SpritesChefes.js?v=4.7.0';
+import { DESIGN_CHEFES, quadroChefe } from '../js/SpritesChefes.js?v=4.9.0';
 import { desenharDerrotaPiranha } from '../js/SpritePiranha.js?v=4.7.0';
 import { gradeLaser, pontosFogos, FRASE_FOGOS, desenharFogos, desenharGradeLaser } from '../js/EfeitosFase.js?v=4.7.0';
 import { MODELOS_INIMIGOS, SPRITES_INIMIGOS } from '../js/SpriteInimigos.js?v=4.4.0';
@@ -9,10 +10,10 @@ import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.6.0';
 import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo, ONDAS, VIDAS_POR_FASE } from '../js/Jogo.js?v=4.8.0';
+import { Jogo, ONDAS, VIDAS_POR_FASE } from '../js/Jogo.js?v=4.9.0';
 import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
 import { Nave } from '../js/Nave.js?v=4.6.0';
-import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.7.0';
+import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.9.0';
 import { Projetil } from '../js/Projetil.js?v=4.6.0';
 import { PowerUp } from '../js/PowerUp.js?v=4.8.0';
 test('herança, super e atributos privados com getters e setters',()=>{
@@ -414,4 +415,30 @@ test('eventos sonoros ligados a tiro, dano real e coleta',()=>{
  j.atualizar(.01,new Set(['Space']));assert.ok(s.includes('normal'));
  j.danoNave(10);j.danoNave(10);assert.equal(s.filter(x=>x==='dano').length,1);
  j.poderes=[new PowerUp(j.nave.x,j.nave.y,'vida')];j.verificarColisoes();assert.ok(s.includes('vida'));j.concluirFase();assert.ok(s.includes('fase'));
+});
+
+test('oito chefes possuem cenas de derrota próprias sem alterar seus estados',()=>{
+ const formas=new Set();
+ for(let i=1;i<=8;i++){
+  const e=new InimigoEspecial(700,160,i);e.ativa=false;e.vida=0;
+  const antes=JSON.stringify(e),r=[],labels=[];
+  const ctx={save(){},restore(){},translate(){},strokeRect(){},fillStyle:'',fillRect(x,y,w,h){assert.ok([x,y,w,h].every(Number.isFinite));assert.ok(w>=0&&h>=0);r.push([x,y,w,h,this.fillStyle]);},fillText(t){labels.push(t);}};
+  for(const t of [0,.2,.5,1.2,1.8,3.7])desenharDerrotaChefe(ctx,e,t,900,450);
+  assert.ok(r.length>100);assert.equal(JSON.stringify(e),antes);
+  if(i>1)assert.ok(labels.includes(DERROTAS[i]));
+  formas.add(JSON.stringify(r));
+ }
+ assert.equal(formas.size,8);
+});
+test('cenas não aparecem em chefes vivos nem na fase bônus',()=>{
+ const ctx={save(){throw Error('renderização indevida');}};
+ desenharDerrotaChefe(ctx,new InimigoEspecial(700,160,2),1,900,450);
+ desenharDerrotaChefe(ctx,null,1,900,450);
+});
+test('todas as derrotas usam a mesma celebração e não alteram pontuação',()=>{
+ for(let i=1;i<=8;i++){
+  const j=new Jogo();j.iniciar();j.atualizar(2);j.fase=i;j.chefe=new InimigoEspecial(700,160,i);j.chefe.ativa=false;j.chefe.vida=0;
+  j.concluirFase();j.atualizar(3.7);assert.equal(j.estado,'saida_fase');assert.equal(j.pontos,0);
+  j.atualizar(.2);assert.equal(j.pontos,500);assert.equal(j.fasesSuperadas,1);
+ }
 });

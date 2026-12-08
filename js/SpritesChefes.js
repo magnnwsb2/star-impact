@@ -1,7 +1,7 @@
 // Sprites originais, baseados nas sete opções aprovadas. Matriz 72 x 54.
 // Formas rasterizadas em pixels; quatro quadros de animação por estágio.
 export const DESIGN_CHEFES={2:'A',3:'B',4:'B',5:'B',6:'A com cores de B',7:'A',8:'A'};
-const PALETAS_CHEFES={
+export const PALETAS_CHEFES={
  2:['#241d33','#5a3e4c','#a54b2c','#f88a2d','#ffd38a','#e5dbe9','#ff3d51','#fff2a2'],
  3:['#16233b','#304368','#587bad','#a8b7d5','#e6e2e2','#c1d3f0','#2bcfff','#e9ffff'],
  4:['#23163c','#493071','#853fc4','#b16ae3','#e7b0ff','#e4bf74','#23d5eb','#e9ffff'],

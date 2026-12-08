@@ -1,5 +1,5 @@
 import { Nave } from './Nave.js?v=4.6.0';
-import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.7.0';
+import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.9.0';
 import { PowerUp } from './PowerUp.js?v=4.8.0';
 import { Colisor } from './Entidade.js?v=4.3.0';
 import { terreno } from './Terreno.js?v=4.8.0';
