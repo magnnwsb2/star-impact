@@ -4,3 +4,69 @@
 #coracoes{display:inline-flex;gap:3px;font:20px/1 monospace;color:#ff688a}.coracao{background:linear-gradient(90deg,#ff688a var(--preenchimento),#4b3652 var(--preenchimento));background-clip:text;-webkit-background-clip:text;color:transparent}.vidas{flex-wrap:wrap}.ranking{position:fixed;inset:0;background:#050a1ad9;display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}.ranking[hidden]{display:none}.ranking .janela{min-width:min(400px,95vw)}.ranking ol{text-align:left;color:#cce1f8;line-height:1.9}.legenda span:nth-child(5){color:#ff748d}@media(max-width:550px){#coracoes{font-size:14px}.vidas progress{width:42px}}
 
 .arma-atual b{color:#73f4ff}.arma-atual #tempo-arma{color:#aec1dc}.legenda span:nth-child(3){color:#ff748d}.legenda span:nth-child(4){color:#7fffc1}.legenda span:nth-child(5){color:#ee81ff}.legenda span:nth-child(6){color:#ffbb65}.legenda span:nth-child(7){color:#ffd56a}.legenda span:nth-child(8){color:#66baff}
+
+/* Interface responsiva; o campo lógico continua em 900 x 450. */
+main{max-width:1600px;width:100%}
+.campo{position:relative;min-width:0}
+.tela{width:100%;overflow:hidden}
+canvas{object-fit:contain}
+.rodape{gap:8px;flex-wrap:wrap}
+.rodape>div{display:flex;flex-wrap:wrap;gap:5px}
+.rodape>span{flex:1;min-width:0}
+.controles{display:none;align-items:center;justify-content:space-between;margin:0;padding:12px 24px;gap:16px;touch-action:none;-webkit-user-select:none;user-select:none}
+.controles[data-ativo="false"]{visibility:hidden;pointer-events:none}
+.joystick,.tiro-touch{flex:none;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.joystick{position:relative;width:104px;height:104px;border:2px solid #86b9da;border-radius:50%;background:#173454c9;box-shadow:inset 0 0 18px #08182dcc}
+.joystick-eixo{position:absolute;inset:14px;border:1px solid #83abc05c;border-radius:50%;pointer-events:none}
+.joystick-eixo:before,.joystick-eixo:after{content:"";position:absolute;background:#8bb9dc55}
+.joystick-eixo:before{height:1px;width:100%;top:50%}
+.joystick-eixo:after{width:1px;height:100%;left:50%}
+.joystick-manopla{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#6f9db8;border:2px solid #d1ecff;box-shadow:0 3px 9px #0008;transform:translate(var(--dx,0px),var(--dy,0px));pointer-events:none}
+.tiro-touch{width:92px;height:92px;border-radius:50%;border:2px solid #ff9676;background:#6b2d3bd9;color:#fff3e9;font-size:14px;box-shadow:inset 0 0 15px #fc705933;padding:0}
+.tiro-touch[data-pressionado="true"]{background:#f46b57;box-shadow:0 0 18px #ff9370}
+.dica-toque{display:none;font-size:11px!important}
+@media(any-pointer:coarse),(max-width:700px){
+ .controles{display:flex}
+ .dica-toque{display:block}
+ .hud{padding:8px;gap:6px;font-size:11px}
+ .hud b,#hp{font-size:13px}
+ .hud div{gap:5px}
+ #coracoes{font-size:16px}
+ progress{width:55px}
+ .rodape button{padding:7px 9px;font-size:11px}
+}
+@media(max-width:550px){
+ .controles{padding:10px 18px}
+ .janela{max-width:96%;max-height:100%;overflow:auto}
+ .janela h2{font-size:clamp(18px,6vw,30px)}
+ .janela .dica-toque{margin:4px 0}
+ .rodape>span{flex-basis:100%}
+}
+body.interface-ampliada{overflow:hidden}
+#jogo-app.tela-cheia,#jogo-app:fullscreen{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;margin:0;padding:0;background:#05091a;z-index:50;display:flex;flex-direction:column}
+#jogo-app.tela-cheia>header,#jogo-app:fullscreen>header,#jogo-app.tela-cheia>.legenda,#jogo-app:fullscreen>.legenda{display:none}
+#jogo-app.tela-cheia .painel,#jogo-app:fullscreen .painel{flex:1;min-height:0;display:flex;flex-direction:column;border:0;border-radius:0;box-shadow:none}
+#jogo-app.tela-cheia .campo,#jogo-app:fullscreen .campo{flex:1;min-height:0;display:flex;flex-direction:column}
+#jogo-app.tela-cheia .tela,#jogo-app:fullscreen .tela{flex:1;min-height:0;aspect-ratio:auto}
+#jogo-app.tela-cheia .hud,#jogo-app:fullscreen .hud,#jogo-app.tela-cheia .rodape,#jogo-app:fullscreen .rodape{flex:none;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+#jogo-app.tela-cheia .rodape,#jogo-app:fullscreen .rodape{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#jogo-app.tela-cheia .ranking,#jogo-app:fullscreen .ranking{position:absolute;z-index:100}
+@media(orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:700px){
+ #jogo-app.tela-cheia .controles,#jogo-app:fullscreen .controles{position:absolute;inset:auto 0 0;padding:6px max(20px,env(safe-area-inset-right)) 6px max(20px,env(safe-area-inset-left));pointer-events:none}
+ #jogo-app.tela-cheia .joystick,#jogo-app:fullscreen .joystick,#jogo-app.tela-cheia .tiro-touch,#jogo-app:fullscreen .tiro-touch{pointer-events:auto;opacity:.76}
+ #jogo-app.tela-cheia .controles[data-ativo="false"],#jogo-app:fullscreen .controles[data-ativo="false"]{visibility:hidden}
+ #jogo-app.tela-cheia .joystick,#jogo-app:fullscreen .joystick{width:88px;height:88px}
+ #jogo-app.tela-cheia .tiro-touch,#jogo-app:fullscreen .tiro-touch{width:78px;height:78px}
+}
+@media(max-height:460px) and (orientation:landscape){
+ main{padding:6px}
+ header{margin-bottom:5px}
+ header h1{font-size:22px}
+ header p{font-size:11px}
+ .hud{padding:5px;gap:4px}
+ .rodape{padding:5px;gap:4px}
+ .rodape button{padding:5px 8px;font-size:10px}
+ .janela{padding:8px;max-height:100%;overflow:auto}
+ .janela h2{font-size:24px}
+ .janela p{font-size:11px;margin:5px 0}
+}

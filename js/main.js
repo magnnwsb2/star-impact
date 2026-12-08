@@ -5,11 +5,12 @@ import { desenharFogos, desenharGradeLaser } from './EfeitosFase.js?v=4.7.0';
 import { desenharDerrotaChefe } from './DerrotasChefes.js?v=5.1.0';
 import { Sons } from './Sons.js?v=4.8.0';
 import { ARMAS } from './Armas.js?v=5.1.0';
+import { Entrada, direcoesJoystick } from './Controles.js?ui=1';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const jogo=new Jogo(canvas.width,canvas.height);
 const cenario=new Cenario(canvas.width,canvas.height);
-const teclas=new Set();
+const entrada=new Entrada();
 const sons=new Sons();jogo.aoSom=nome=>sons.tocar(nome);
 $('som').onclick=()=>{const ativo=sons.alternar();$('som').textContent=ativo?'SOM: ON':'SOM: OFF';$('som').setAttribute('aria-pressed',String(ativo));};
 try{jogo.recorde=Math.max(0,Number(localStorage.getItem('star-impact-recorde'))||0);}catch{}
@@ -17,29 +18,81 @@ let ranking=[];try{ranking=Ranking.carregar(localStorage);}catch{}
 jogo.recorde=Math.max(jogo.recorde,...ranking.map(x=>x.pontos),0);
 const recordeInicial=jogo.recorde;let recordeSalvo=recordeInicial,ultimo=performance.now(),estadoAnterior='';
 const teclasValidas=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyP','Escape'];
+const app=$('jogo-app'),joystick=$('joystick'),manopla=$('joystick-manopla'),tiroTouch=$('tiro-touch'),botaoTela=$('tela-cheia');
+let dedoJoystick=null,ampliado=false,trocandoTela=false;
+const dedosTiro=new Set();
+function moverManopla(x=0,y=0){manopla.style.setProperty('--dx',x+'px');manopla.style.setProperty('--dy',y+'px');}
+function limparControles(){
+ const j=dedoJoystick,t=[...dedosTiro];dedoJoystick=null;dedosTiro.clear();entrada.limpar();moverManopla();tiroTouch.dataset.pressionado='false';
+ if(j!==null&&joystick.hasPointerCapture?.(j))joystick.releasePointerCapture(j);
+ for(const id of t)if(tiroTouch.hasPointerCapture?.(id))tiroTouch.releasePointerCapture(id);
+}
+function pausarAoSair(){limparControles();if(['jogando','intro_fase','saida_fase'].includes(jogo.estado))jogo.alternarPausa();}
+function telaNativa(){return document.fullscreenElement===app;}
+function atualizarTela(){
+ const ativa=telaNativa()||ampliado;
+ app.classList.toggle('tela-cheia',ampliado);
+ document.body.classList.toggle('interface-ampliada',ativa);
+ botaoTela.textContent=ativa?'⛶ SAIR DA TELA CHEIA':'⛶ TELA CHEIA';
+ botaoTela.setAttribute('aria-pressed',String(ativa));
+}
+async function alternarTela(){
+ if(trocandoTela)return;trocandoTela=true;
+ limparControles();
+ try{
+  if(telaNativa()){await document.exitFullscreen();}
+  else if(ampliado){ampliado=false;}
+  else if(typeof app.requestFullscreen==='function'){
+   try{await app.requestFullscreen();}catch{ampliado=true;}
+  }else{ampliado=true;}
+ }finally{trocandoTela=false;atualizarTela();}
+}
+botaoTela.onclick=()=>{alternarTela().catch(()=>atualizarTela());};
+document.addEventListener('fullscreenchange',()=>{if(telaNativa())ampliado=false;limparControles();atualizarTela();});
 window.addEventListener('keydown',e=>{
-  if(!$('top-scores').hidden){if(e.code==='Escape')$('top-scores').hidden=true;return;}
-  if(!teclasValidas.includes(e.code))return;
-  e.preventDefault();
-  if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){jogo.alternarPausa();return;}
-  teclas.add(e.code);
+ if(!$('top-scores').hidden){if(e.code==='Escape')$('top-scores').hidden=true;return;}
+ if(e.code==='KeyF'&&!e.repeat){e.preventDefault();alternarTela().catch(()=>atualizarTela());return;}
+ if(e.code==='Escape'&&telaNativa())return;
+ if(e.code==='Escape'&&ampliado){e.preventDefault();alternarTela().catch(()=>atualizarTela());return;}
+ if(!teclasValidas.includes(e.code))return;
+ e.preventDefault();
+ if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){limparControles();jogo.alternarPausa();return;}
+ entrada.pressionar(e.code);
 });
-window.addEventListener('keyup',e=>teclas.delete(e.code));
-window.addEventListener('blur',()=>{teclas.clear();if(['jogando','intro_fase','saida_fase'].includes(jogo.estado))jogo.alternarPausa();});
-document.querySelectorAll('[data-tecla]').forEach(b=>{
-  const k=b.dataset.tecla;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);teclas.add(k);});
-  for(const evento of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evento,()=>teclas.delete(k));
+window.addEventListener('keyup',e=>entrada.soltar(e.code));
+window.addEventListener('blur',pausarAoSair);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pausarAoSair();});
+function atualizarJoystick(e){
+ const r=joystick.getBoundingClientRect(),raio=Math.min(r.width,r.height)*.32;
+ const d=direcoesJoystick(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,raio);
+ moverManopla(d.x,d.y);entrada.definirToque(e.pointerId,d.teclas);
+}
+joystick.addEventListener('pointerdown',e=>{
+ if(jogo.estado!=='jogando'||dedoJoystick!==null||(e.pointerType==='mouse'&&e.button!==0))return;
+ e.preventDefault();dedoJoystick=e.pointerId;joystick.setPointerCapture(e.pointerId);atualizarJoystick(e);
 });
-$('ranking').onclick=()=>{teclas.clear();if(['jogando','intro_fase','saida_fase'].includes(jogo.estado))jogo.alternarPausa();renderRanking();$('top-scores').hidden=false;};
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===dedoJoystick){e.preventDefault();atualizarJoystick(e);}});
+for(const evento of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(evento,e=>{
+ if(e.pointerId!==dedoJoystick)return;dedoJoystick=null;entrada.soltarToque(e.pointerId);moverManopla();
+});
+tiroTouch.addEventListener('pointerdown',e=>{
+ if(jogo.estado!=='jogando'||(e.pointerType==='mouse'&&e.button!==0))return;
+ e.preventDefault();dedosTiro.add(e.pointerId);tiroTouch.setPointerCapture(e.pointerId);entrada.definirToque(e.pointerId,['Space']);tiroTouch.dataset.pressionado='true';
+});
+for(const evento of ['pointerup','pointercancel','lostpointercapture'])tiroTouch.addEventListener(evento,e=>{
+ if(!dedosTiro.delete(e.pointerId))return;entrada.soltarToque(e.pointerId);tiroTouch.dataset.pressionado=String(dedosTiro.size>0);
+});
+for(const el of [joystick,tiroTouch])el.addEventListener('contextmenu',e=>e.preventDefault());
+atualizarTela();
+$('ranking').onclick=()=>{limparControles();if(['jogando','intro_fase','saida_fase'].includes(jogo.estado))jogo.alternarPausa();renderRanking();$('top-scores').hidden=false;};
 $('fechar-ranking').onclick=()=>{$('top-scores').hidden=true;};
 function renderRanking(){
   const lista=$('lista-ranking');lista.replaceChildren();
   ranking.forEach(r=>{const li=document.createElement('li');li.textContent=r.pontos+' pontos • '+r.fases+' fases • '+r.resultado;lista.appendChild(li);});
   if(!ranking.length){const li=document.createElement('li');li.textContent='Nenhuma partida concluída.';lista.appendChild(li);}
 }
-$('acao').onclick=()=>{sons.iniciar();teclas.clear();if(jogo.estado==='pausa')jogo.alternarPausa();else jogo.iniciar();};
-$('pausa').onclick=()=>{teclas.clear();jogo.alternarPausa();};
+$('acao').onclick=()=>{sons.iniciar();limparControles();if(jogo.estado==='pausa')jogo.alternarPausa();else jogo.iniciar();};
+$('pausa').onclick=()=>{limparControles();jogo.alternarPausa();};
 function atualizarInterface(){
   const arma=ARMAS[jogo.nave.armaPrincipal];$('arma').textContent=arma.nome;$('arma').style.color=arma.cor;
   $('tempo-arma').textContent=jogo.nave.tempoArma>0?Math.ceil(jogo.nave.tempoArma)+'s':'∞';
@@ -51,6 +104,8 @@ function atualizarInterface(){
   if(jogo.recorde>recordeSalvo){recordeSalvo=jogo.recorde;try{localStorage.setItem('star-impact-recorde',String(recordeSalvo));}catch{}}
   if(estadoAnterior===jogo.estado)return;
   estadoAnterior=jogo.estado;
+  $('controles').dataset.ativo=String(jogo.estado==='jogando');
+  if(jogo.estado!=='jogando')limparControles();
   $('overlay').hidden=['jogando','intro_fase','saida_fase'].includes(jogo.estado);
   $('pausa').disabled=!['jogando','pausa','intro_fase','saida_fase'].includes(jogo.estado);
   $('pausa').textContent=jogo.estado==='pausa'?'CONTINUAR':'PAUSAR';
@@ -66,7 +121,7 @@ function atualizarInterface(){
 }
 function quadro(agora){
   const dt=Math.min((agora-ultimo)/1000,.05);ultimo=agora;
-  jogo.atualizar(dt,teclas);
+  jogo.atualizar(dt,entrada.teclas());
   if(jogo.estado==='intro_fase'){
     ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.textAlign='center';ctx.textBaseline='middle';
