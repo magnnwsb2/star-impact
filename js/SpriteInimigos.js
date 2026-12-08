@@ -39,10 +39,16 @@ export function desenharInimigoComum(ctx,e){
  ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
  for(let y=0;y<cfg.h;y++)for(let x=0;x<cfg.w;x++){
    const c=m[y][x];if(c==='.')continue;
-   ctx.fillStyle=e.flashDano>0&&c!=='O'?'#fff1d5':p[c];ctx.fillRect(x*2,y*2,2,2);
+   ctx.fillStyle=e.reviverEm>0?'#bc84f5':e.flashDano>0&&c!=='O'?'#fff1d5':p[c];
+   if(e.reviverEm>0&&(x+y+Math.floor(e.tempo*12))%3!==0)continue;
+   const x0=Math.round(x*e.largura/cfg.w),x1=Math.round((x+1)*e.largura/cfg.w);
+   const y0=Math.round(y*e.altura/cfg.h),y1=Math.round((y+1)*e.altura/cfg.h);
+   ctx.fillRect(x0,y0,x1-x0,y1-y0);
  }
+ if(e.reviverEm>0){ctx.fillStyle='#bc84f5';ctx.fillRect(0,-7,e.largura*(1-e.reviverEm/2),4);ctx.restore();return;}
+ if(e.avisoMutacao>0){ctx.fillStyle='#b6fff4';ctx.fillRect(0,-12,e.largura,2);ctx.fillRect(0,e.altura+2,e.largura,2);}
  ctx.fillStyle='#ff9a52';ctx.fillRect(e.largura,Math.floor(e.altura/2)-2,4+Math.floor(e.tempo*12)%3*2,4);
- ctx.fillStyle=e.recarga<=.3?'#fff6b1':cfg.cor;ctx.fillRect(0,Math.floor(e.altura/2)-2,4,4);
+ ctx.fillStyle=e.recarga<=.3?(e.miniBoss&&(e.rajada+1)%3===0?'#e3a0ff':'#fff6b1'):cfg.cor;ctx.fillRect(0,Math.floor(e.altura/2)-2,4,4);
  ctx.fillStyle='#263047';ctx.fillRect(0,-7,e.largura,4);
  ctx.fillStyle=cfg.cor;ctx.fillRect(0,-7,e.largura*e.vida/e.vidaMaxima,4);
  ctx.restore();

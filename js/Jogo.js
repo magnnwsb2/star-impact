@@ -1,5 +1,5 @@
 import { Nave } from './Nave.js?v=4.3.0';
-import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.3.0';
+import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.4.0';
 import { PowerUp } from './PowerUp.js?v=4.3.0';
 import { Colisor } from './Entidade.js?v=4.3.0';
 import { terreno } from './Terreno.js?v=4.3.0';
@@ -86,17 +86,20 @@ export class Jogo {
       const tipo=['rapida','cura','laser','escudo','missil','vida','triplo','cura','plasma','escudo'][this.totalPoderes++%10];
       this.poderes.push(new PowerUp(this.largura-1,Colisor.limitar(this.nave.y,this.fase===1?15:120,this.altura-(this.fase===1?40:145)),tipo));
     }
+    const reforcos=[];
     for(const e of this.inimigos){
       if(!e.ativa)continue;
       e.atualizar(dt,this.altura,this.nave,this.largura);
-      if(e.x<this.largura-e.largura)this.projeteis.push(...e.atirar(this.nave));
+      if(e.vulneravel&&e.x<this.largura-e.largura){this.projeteis.push(...e.atirar(this.nave));reforcos.push(...this.criarReforcos(e,e.liberarReforcos(),reforcos.length));}
       if(e.x+e.largura<0)e.ativa=false;
     }
-    for(const p of this.projeteis){p.atualizar(dt,this.inimigos);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
+    const alvos=this.inimigos.filter(e=>e.vulneravel);
+    for(const p of this.projeteis){p.atualizar(dt,alvos);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
     for(const p of this.poderes){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
     this.verificarTerreno();
     this.verificarColisoes();
     this.inimigos=this.inimigos.filter(e=>e.ativa);
+    this.inimigos.push(...reforcos.slice(0,Math.max(0,18-this.inimigos.length)));
     this.projeteis=this.projeteis.filter(p=>p.ativa);
     this.poderes=this.poderes.filter(p=>p.ativa);
     for(const p of this.particulas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vida-=dt;}
@@ -104,6 +107,15 @@ export class Jogo {
     this.recorde=Math.max(this.recorde,this.pontos);
     if(this.nave.vida===0)this.estado='gameover';
     else if(this.chefe&&!this.chefe.ativa)this.concluirFase();
+  }
+  criarReforcos(origem,tipos,pendentes=0){
+    const livres=Math.max(0,18-this.inimigos.filter(e=>e.ativa).length-pendentes);
+    const margem=[2,3,5,7,8].includes(this.fase)?120:12;
+    return tipos.slice(0,livres).map((tipo,i)=>{
+      const e=new Inimigo(origem.x-45,origem.y,tipo,this.fase);
+      e.y=Colisor.limitar(origem.y+(i===0?-36:origem.altura+8),margem,this.altura-margem-e.altura);
+      e.recarga=1.8;return e;
+    });
   }
   explosao(x,y,cor){
     for(let i=0;i<14;i++){
@@ -124,15 +136,16 @@ export class Jogo {
     }
   }
   verificarColisoes(){
+    const fragmentos=[];
     for(const p of this.projeteis){
       if(!p.ativa)continue;
       if(p.origem==='jogador'){
         for(const e of this.inimigos){
-          if(!e.ativa||!Colisor.verificar(p,e))continue;
+          if(!e.vulneravel||!Colisor.verificar(p,e))continue;
           if(p.perfurante&&p.atingidos.has(e))continue;
           e.receberDano(p.dano);
           if(p.perfurante)p.atingidos.add(e);else p.ativa=false;
-          if(!e.ativa){this.pontos+=e.pontos;this.inimigosDerrotados++;this.explosao(e.x+e.largura/2,e.y+e.altura/2,e.cor);}
+          if(!e.ativa){this.pontos+=e.pontos;this.inimigosDerrotados++;this.explosao(e.x+e.largura/2,e.y+e.altura/2,e.cor);fragmentos.push(...this.criarReforcos(e,e.fragmentar(),fragmentos.length));}
           if(!p.perfurante)break;
         }
       }else if(Colisor.verificar(p,this.nave)){
@@ -140,11 +153,12 @@ export class Jogo {
       }
     }
     for(const e of this.inimigos){
-      if(e.ativa&&Colisor.verificar(e,this.nave)){
+      if(e.vulneravel&&Colisor.verificar(e,this.nave)){
         this.nave.receberDano(e.dano);
-        if(e!==this.chefe&&!e.miniBoss){e.ativa=false;this.explosao(e.x,e.y,e.cor);}
+        if(e!==this.chefe&&!e.miniBoss){e.receberDano(e.vida);this.explosao(e.x,e.y,e.cor);if(!e.ativa)fragmentos.push(...this.criarReforcos(e,e.fragmentar(),fragmentos.length));}
       }
     }
+    this.inimigos.push(...fragmentos);
     for(const p of this.poderes)if(p.ativa&&Colisor.verificar(p,this.nave)){p.aplicar(this.nave);this.pontos+=50;this.itensColetados++;}
   }
 }

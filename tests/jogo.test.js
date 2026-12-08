@@ -1,14 +1,14 @@
-import { MODELOS_INIMIGOS, SPRITES_INIMIGOS } from '../js/SpriteInimigos.js?v=4.3.0';
+import { MODELOS_INIMIGOS, SPRITES_INIMIGOS } from '../js/SpriteInimigos.js?v=4.4.0';
 import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.3.0';
 import { SPRITE_NAVE } from '../js/SpriteNave.js?v=4.3.0';
 import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.3.0';
 import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo } from '../js/Jogo.js?v=4.3.0';
+import { Jogo } from '../js/Jogo.js?v=4.4.0';
 import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
 import { Nave } from '../js/Nave.js?v=4.3.0';
-import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.3.0';
+import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.4.0';
 import { Projetil } from '../js/Projetil.js?v=4.3.0';
 import { PowerUp } from '../js/PowerUp.js?v=4.3.0';
 test('herança, super e atributos privados com getters e setters',()=>{
@@ -215,7 +215,8 @@ test('cinco tipos resistem exatamente à quantidade de tiros normais solicitada'
     for(let i=0;i<vida;i++){
       j.nave.recarga=0;const [p]=j.nave.atirar();assert.equal(p.dano,1);
       p.x=e.x;p.y=e.y+5;j.projeteis=[p];j.verificarColisoes();
-      assert.equal(e.ativa,i<vida-1);
+      assert.equal(e.ativa,i<vida-1||tipo==='vermelho');
+      if(i===vida-1&&tipo==='vermelho')assert.equal(e.reviverEm,2);
     }
   }
 });
@@ -248,4 +249,45 @@ test('mini boss patrulha quatro direções e alterna armas',()=>{
 test('chefes possuem 50 a 85 unidades e mini boss reinicia na fase seguinte',()=>{
  for(let i=1;i<=8;i++)assert.equal(new InimigoEspecial(800,100,i).vida,50+5*(i-1));
  const j=new Jogo();j.iniciar();j.miniBossSpawnado=true;j.avancarFase();assert.equal(j.miniBossSpawnado,false);
+});
+
+test('vermelho revive uma vez com metade da vida e sem pontos prematuros',()=>{
+ const j=new Jogo();j.iniciar();const e=new Inimigo(300,100,'vermelho');j.inimigos=[e];
+ const tiro=()=>{j.projeteis=[new Projetil(e.x,e.y,0,0,10,'jogador')];j.verificarColisoes();};
+ tiro();assert.equal(e.vida,0);assert.equal(e.reviverEm,2);assert.equal(j.pontos,0);assert.ok(!e.vulneravel);
+ tiro();assert.equal(j.projeteis[0].ativa,true);assert.equal(e.atirar().length,0);
+ e.atualizar(1,450,j.nave);assert.equal(e.vida,0);e.atualizar(1,450,j.nave);assert.equal(e.vida,3.5);
+ tiro();assert.equal(e.ativa,false);assert.equal(j.pontos,e.pontos);tiro();assert.equal(j.pontos,e.pontos);
+});
+test('azul anuncia mutação, muda tamanho e preserva vida e centro',()=>{
+ const e=new Inimigo(300,200,'azul');e.mutacaoEm=0;e.atualizarMutacao(.01);assert.equal(e.avisoMutacao,.6);
+ const x=e.x+e.largura/2,y=e.y+e.altura/2;e.escalaAlvo=1.5;e.atualizarMutacao(.6);
+ assert.equal(e.largura,66);assert.equal(e.altura,48);assert.equal(e.vida,3);assert.equal(e.x+e.largura/2,x);assert.equal(e.y+e.altura/2,y);
+ const rects=[];e.desenhar({save(){},restore(){},translate(){},fillRect(x,y,w,h){rects.push({x,y,w,h});}});
+ assert.ok(rects.some(r=>r.x>=44&&r.y>=0&&r.x+r.w<=66));
+});
+test('laranja fragmenta em duas verdes apenas uma vez, chefe não fragmenta',()=>{
+ const j=new Jogo();j.iniciar();const e=new Inimigo(300,200,'laranja');j.inimigos=[e];
+ j.projeteis=[new Projetil(e.x,e.y,0,0,20,'jogador')];j.verificarColisoes();
+ assert.equal(j.inimigos.filter(x=>x.ativa&&x.tipo==='verde').length,2);
+ assert.equal(j.pontos,e.pontos);assert.equal(e.fragmentar().length,0);
+ const b=new InimigoEspecial(300,200,1);b.receberDano(100);assert.equal(b.fragmentar().length,0);
+});
+test('mini boss libera duas ondas limitadas e alterna três armas',()=>{
+ const e=new Inimigo(700,200,'dourado');const n=new Nave(80,100);
+ e.tempo=3.9;assert.equal(e.liberarReforcos().length,0);e.tempo=4;assert.equal(e.liberarReforcos().length,2);
+ assert.equal(e.liberarReforcos().length,0);e.tempo=9;assert.equal(e.liberarReforcos().length,2);
+ e.tempo=30;assert.equal(e.liberarReforcos().length,0);
+ e.recarga=0;assert.equal(e.atirar(n).length,3);e.recarga=0;assert.equal(e.atirar(n)[0].dano,18);
+ e.recarga=0;const [p]=e.atirar(n);assert.equal(p.largura,34);assert.equal(p.origem,'inimigo');
+});
+test('reforços respeitam limite e corredor de terreno',()=>{
+ const j=new Jogo();j.iniciar();j.fase=2;const e=new Inimigo(700,120,'dourado',2);
+ j.inimigos=Array.from({length:17},()=>new Inimigo(300,200));
+ const novos=j.criarReforcos(e,['verde','azul']);assert.equal(novos.length,1);assert.ok(novos[0].y>=120&&novos[0].y+novos[0].altura<=330);
+});
+test('mini boss lança reforços no fluxo real da fase',()=>{
+ const j=new Jogo();j.iniciar();j.atualizar(2);j.nave.escudo=100;
+ const e=new Inimigo(700,200,'dourado');e.tempo=3.99;j.inimigos=[e];j.miniBossSpawnado=true;j.proximoInimigo=100;
+ j.atualizar(.05);assert.equal(j.inimigos.length,3);assert.equal(e.reforcosEnviados,1);
 });

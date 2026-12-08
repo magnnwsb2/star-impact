@@ -2,7 +2,7 @@ import { Entidade, Colisor } from './Entidade.js?v=4.3.0';
 import { Projetil } from './Projetil.js?v=4.3.0';
 import { CHEFES } from './Fases.js?v=4.3.0';
 import { desenharPiranha } from './SpritePiranha.js?v=4.3.0';
-import { MODELOS_INIMIGOS, desenharInimigoComum } from './SpriteInimigos.js?v=4.3.0';
+import { MODELOS_INIMIGOS, desenharInimigoComum } from './SpriteInimigos.js?v=4.4.0';
 export class Inimigo extends Entidade {
  #vida;
  constructor(x,y,tipo='verde',fase=1){
@@ -13,12 +13,57 @@ export class Inimigo extends Entidade {
    this.dano=cfg.dano;this.pontos=cfg.pontos;this.cor=cfg.cor;
    this.tempo=0;this.recarga=1.4+Math.random()*1.8;this.flashDano=0;
    this.miniBoss=this.tipo==='dourado';this.direcaoX=-1;this.direcaoY=1;this.rajada=0;
+   this.chefeFinal=false;this.reviveu=false;this.reviverEm=0;this.baseW=this.largura;this.baseH=this.altura;
+   this.mutacaoEm=3+Math.random()*1.5;this.avisoMutacao=0;this.escalaAlvo=1;
+   this.reforcosEnviados=0;this.proximoReforco=4;
  }
  get vida(){return this.#vida;}
  set vida(valor){this.#vida=Math.max(0,Math.min(this.vidaMaxima,valor));}
- receberDano(dano){this.vida-=dano;if(dano>0)this.flashDano=.09;if(this.vida===0)this.ativa=false;}
+ get vulneravel(){return this.ativa&&this.reviverEm<=0;}
+ receberDano(dano){
+   if(!this.vulneravel||dano<=0)return;
+   this.vida-=dano;this.flashDano=.09;
+   if(this.vida===0){
+     if(this.tipo==='vermelho'&&!this.reviveu&&!this.chefeFinal){this.reviveu=true;this.reviverEm=2;this.flashDano=0;}
+     else this.ativa=false;
+   }
+ }
+ // Retorna apenas os reforços autorizados; Jogo limita o total de naves.
+ liberarReforcos(){
+   if(!this.miniBoss||!this.vulneravel||this.reforcosEnviados>=2||this.tempo<this.proximoReforco)return [];
+   this.reforcosEnviados++;this.proximoReforco=this.tempo+5;
+   return ['verde','azul'];
+ }
+ fragmentar(){
+   if(this.chefeFinal||this.tipo!=='laranja'||this.ativa||this.fragmentou)return [];
+   this.fragmentou=true;return ['verde','verde'];
+ }
+ atualizarMutacao(dt){
+   if(this.tipo!=='azul')return;
+   if(this.avisoMutacao>0){
+     this.avisoMutacao=Math.max(0,this.avisoMutacao-dt);
+     if(this.avisoMutacao===0){
+       const cx=this.x+this.largura/2,cy=this.y+this.altura/2;
+       this.largura=Math.round(this.baseW*this.escalaAlvo);this.altura=Math.round(this.baseH*this.escalaAlvo);
+       this.x=cx-this.largura/2;this.y=cy-this.altura/2;
+       this.mutacaoEm=3+Math.random()*2;
+     }
+   }else{
+     this.mutacaoEm-=dt;
+     if(this.mutacaoEm<=0){
+       const opcoes=[.75,1,1.5].filter(v=>Math.round(this.baseW*v)!==this.largura);
+       this.escalaAlvo=opcoes[Math.floor(Math.random()*opcoes.length)];this.avisoMutacao=.6;
+     }
+   }
+ }
  atualizar(dt,altura,nave,largura=900){
-   this.tempo+=dt;this.recarga-=dt;this.flashDano=Math.max(0,this.flashDano-dt);
+   this.tempo+=dt;this.flashDano=Math.max(0,this.flashDano-dt);
+   if(this.reviverEm>0){
+     this.reviverEm=Math.max(0,this.reviverEm-dt);
+     if(this.reviverEm===0){this.vida=this.vidaMaxima/2;this.recarga=.8;this.flashDano=.15;}
+     return;
+   }
+   this.recarga-=dt;this.atualizarMutacao(dt);
    const margem=[2,3,5,7,8].includes(this.fase)?120:12;
    if(this.miniBoss){
      const minX=largura*.56,maxX=largura-this.largura-25;
@@ -30,17 +75,20 @@ export class Inimigo extends Entidade {
      if(this.y+this.altura>=altura-margem){this.y=altura-margem-this.altura;this.direcaoY=-1;}
    }else{
      this.x-=this.velocidade*dt;
-     if(this.tipo==='azul')this.y+=Math.sin(this.tempo*4)*45*dt;
+     if(this.tipo==='azul'){this.x-=(1-this.largura/this.baseW)*40*dt;this.y+=Math.sin(this.tempo*4)*45*dt;}
      if(this.tipo==='vermelho'&&nave)this.y+=Colisor.limitar(nave.y-this.y,-75,75)*dt;
      this.y=Colisor.limitar(this.y,margem,altura-margem-this.altura);
    }
  }
  atirar(nave){
-   if(this.recarga>0)return [];
+   if(!this.vulneravel||this.recarga>0)return [];
    const x=this.x-12,y=this.y+this.altura/2;
    if(this.miniBoss){
      this.recarga=1.45;this.rajada++;
-     if(this.rajada%2===0){
+     if(this.rajada%3===0){
+       const p=new Projetil(x-18,y-3,-340,0,16,'inimigo');p.cor='#d6a2ff';p.largura=34;p.altura=10;return [p];
+     }
+     if(this.rajada%3===2){
        const dy=nave?Colisor.limitar((nave.y+nave.altura/2-y)*.65,-155,155):0;
        const p=new Projetil(x,y,-300,dy,18,'inimigo');p.cor='#ffd36a';p.largura=18;p.altura=7;return [p];
      }
@@ -55,7 +103,7 @@ export class Inimigo extends Entidade {
 export class InimigoEspecial extends Inimigo {
   constructor(x,y,fase) {
     super(x,y,'laranja',fase);
-    this.dados=CHEFES[fase-1];this.nome=this.dados.nome;
+    this.chefeFinal=true;this.dados=CHEFES[fase-1];this.nome=this.dados.nome;
     this.largura=fase===1?128:fase===8||fase===5?140:112;
     this.altura=fase===1?96:fase===8?100:86;
     this.vidaMaxima=this.dados.vida;this.vida=this.vidaMaxima;
