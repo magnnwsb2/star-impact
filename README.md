@@ -21,6 +21,7 @@ Derrote os oito chefes, desviando dos inimigos e terrenos. Cada fase começa com
 
 - Entidade: classe base com posição e dimensões.
 - Nave: movimentação, vida e arma principal.
+- SpriteNave: pixel art original, propulsor animado, inclinação visual e detalhes do casco.
 - Inimigo / InimigoEspecial: inimigos e chefes.
 - Projetil e Armas: tiros comuns, laser, míssil e plasma.
 - PowerUp: itens coletáveis.

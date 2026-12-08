@@ -73,7 +73,7 @@ function quadro(agora){
   }else{
     cenario.desenhar(ctx,jogo);
     for(const e of [...jogo.poderes,...jogo.inimigos,...jogo.projeteis])e.desenhar(ctx);
-    jogo.nave.desenhar(ctx);
+    jogo.nave.desenhar(ctx,jogo.tempo,jogo.estado==='saida_fase');
     for(const p of jogo.particulas){ctx.globalAlpha=Math.min(1,p.vida*2);ctx.fillStyle=p.cor;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
     if(jogo.chefe&&jogo.chefe.ativa){ctx.fillStyle='#30192f';ctx.fillRect(280,12,340,8);ctx.fillStyle='#d98cff';ctx.fillRect(280,12,340*jogo.chefe.vida/jogo.chefe.vidaMaxima,8);}
   }

@@ -1,6 +1,7 @@
 import { Entidade, Colisor } from './Entidade.js';
 import { Projetil } from './Projetil.js';
 import { Laser, Missil, Plasma, ARMAS } from './Armas.js';
+import { desenharSpriteNave } from './SpriteNave.js';
 export class Nave extends Entidade {
   #vida = 100;
   constructor(x, y) {
@@ -10,7 +11,10 @@ export class Nave extends Entidade {
     this.recarga = 0; this.invulneravel = 0;
     this.escudo = 0;
     this.armaPrincipal='normal';this.tempoArma=0;
+    this.inclinacao=0;
   }
+  get corCanhao(){return ARMAS[this.armaPrincipal].cor;}
+  get intervaloDisparo(){return ARMAS[this.armaPrincipal].intervalo;}
   get vida() { return this.#vida; }
   set vida(valor) { this.#vida = Colisor.limitar(valor, 0, this.vidaMaxima); }
   ganharVida(){
@@ -25,6 +29,7 @@ export class Nave extends Entidade {
   atualizar(dt, teclas, largura, altura) {
     let dx = Number(teclas.has('ArrowRight') || teclas.has('KeyD')) - Number(teclas.has('ArrowLeft') || teclas.has('KeyA'));
     let dy = Number(teclas.has('ArrowDown') || teclas.has('KeyS')) - Number(teclas.has('ArrowUp') || teclas.has('KeyW'));
+    this.inclinacao+= (dy*2-this.inclinacao)*Math.min(1,dt*12);
     if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
     this.x = Colisor.limitar(this.x + dx * this.velocidade * dt, 0, largura - this.largura);
     this.y = Colisor.limitar(this.y + dy * this.velocidade * dt, 0, altura - this.altura);
@@ -51,18 +56,14 @@ export class Nave extends Entidade {
       return p;
     });
   }
-  desenhar(ctx) {
+  desenhar(ctx,tempo=0,saindo=false) {
     if (this.invulneravel > 0 && Math.floor(this.invulneravel * 16) % 2) return;
-    ctx.save(); ctx.translate(this.x, this.y);
     if (this.escudo > 0) {
-      ctx.strokeStyle='#65dfff'; ctx.lineWidth=2; ctx.beginPath();ctx.ellipse(24,15,34,25,0,0,Math.PI*2);ctx.stroke();
+      ctx.save();
+      ctx.strokeStyle='#65dfff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(this.x+24,this.y+15,34,25,0,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
     }
-    ctx.fillStyle='#ffb85c'; ctx.fillRect(-12,11,15,8);
-    ctx.fillStyle='#fff1b0'; ctx.fillRect(-7,13,10,4);
-    ctx.fillStyle='#315b9b'; ctx.fillRect(8,1,20,28);
-    ctx.fillStyle='#8cb6df'; ctx.fillRect(0,8,32,14);
-    ctx.fillStyle='#e4f2ff'; ctx.fillRect(14,5,18,20);ctx.fillRect(32,10,13,10);ctx.fillRect(44,13,4,4);
-    ctx.fillStyle='#29c9ff'; ctx.fillRect(24,10,10,7);ctx.fillRect(6,2,12,4);ctx.fillRect(6,24,12,4);
-    ctx.restore();
+    desenharSpriteNave(ctx,this,tempo,saindo);
   }
 }

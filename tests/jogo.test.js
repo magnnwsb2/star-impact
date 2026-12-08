@@ -1,3 +1,4 @@
+import { SPRITE_NAVE } from '../js/SpriteNave.js';
 import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js';
 import { Ranking } from '../js/Ranking.js';
 import test from 'node:test';
@@ -153,4 +154,30 @@ test('arma nova substitui anterior e cura não altera arma',()=>{
 test('tempo da arma não diminui durante transição de fase',()=>{
   const j=new Jogo();j.iniciar();j.atualizar(2);j.nave.equiparArma('laser');j.concluirFase();
   j.atualizar(4);j.atualizar(2);assert.equal(j.nave.tempoArma,12);
+});
+
+test('sprite da nave tem dimensões coerentes e não modifica a hitbox',()=>{
+  const n=new Nave(50,100);
+  assert.equal(SPRITE_NAVE.length,15);
+  assert.ok(SPRITE_NAVE.every(l=>l.length===24));
+  assert.equal(n.largura,48);assert.equal(n.altura,30);
+  n.atualizar(.1,new Set(['ArrowUp']),900,450);
+  assert.ok(n.inclinacao<0);assert.equal(n.y,74);
+  n.atualizar(.1,new Set(['ArrowDown']),900,450);
+  assert.ok(n.inclinacao>0);assert.equal(n.y,100);
+});
+test('sprite anima motor, cor do canhão e saída sem modificar estado',()=>{
+  const n=new Nave(50,100);const rects=[];
+  const ctx={fillStyle:'',save(){},restore(){},translate(){},fillRect(x,y,w,h){rects.push({x,y,w,h,cor:this.fillStyle});}};
+  n.desenhar(ctx,0);const chama=rects[0].w;rects.length=0;
+  n.desenhar(ctx,.05);assert.ok(rects[0].w>chama);rects.length=0;
+  n.equiparArma('laser');n.desenhar(ctx,0,true);
+  assert.ok(rects[0].w>chama);assert.ok(rects.some(r=>r.x===42&&r.cor===ARMAS.laser.cor));
+  assert.equal(n.x,50);assert.equal(n.y,100);assert.equal(n.vida,100);
+});
+test('sprite desenha faíscas somente com vida crítica',()=>{
+  const n=new Nave(0,0);let cont=0;
+  const ctx={save(){},restore(){},translate(){},fillRect(){cont++;}};
+  n.desenhar(ctx,0);const normal=cont;cont=0;n.vida=20;n.desenhar(ctx,0);
+  assert.equal(cont,normal+2);
 });
