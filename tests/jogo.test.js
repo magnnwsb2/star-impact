@@ -1,3 +1,4 @@
+import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js';
 import { SPRITE_NAVE } from '../js/SpriteNave.js';
 import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js';
 import { Ranking } from '../js/Ranking.js';
@@ -180,4 +181,28 @@ test('sprite desenha faíscas somente com vida crítica',()=>{
   const ctx={save(){},restore(){},translate(){},fillRect(){cont++;}};
   n.desenhar(ctx,0);const normal=cont;cont=0;n.vida=20;n.desenhar(ctx,0);
   assert.equal(cont,normal+2);
+});
+
+test('piranha mantém tamanho, vida e padrão de ataque do primeiro chefe',()=>{
+  const b=new InimigoEspecial(800,100,1);
+  assert.equal(b.nome,'Piranha alienígena');assert.equal(b.largura,112);assert.equal(b.altura,86);
+  assert.equal(b.vida,320);b.recarga=0;const [p]=b.atirar();
+  assert.equal(p.dano,15);assert.equal(p.vy,0);assert.equal(b.recarga,1.6);
+});
+test('sprite da piranha tem quadros distintos e dimensões fixas',()=>{
+  const a=quadroPiranha(0,.5,320,320),b=quadroPiranha(0,.1,320,320);
+  assert.equal(a.length,ALTURA_PIRANHA);assert.ok(a.every(l=>l.length===LARGURA_PIRANHA));
+  assert.ok(a.join('')!==b.join(''));
+  assert.ok(a.join('')!==quadroPiranha(.15,.5,320,320).join(''));
+  assert.ok(a.join('')!==quadroPiranha(0,.5,80,320).join(''));
+});
+test('sprite desenha somente dentro da área do chefe e reage a dano',()=>{
+  const b=new InimigoEspecial(800,100,1),rects=[];
+  const ctx={fillStyle:'',save(){},restore(){},translate(){},fillRect(x,y,w,h){rects.push({x,y,w,h,cor:this.fillStyle});}};
+  b.desenhar(ctx);assert.ok(rects.length>100);
+  assert.ok(rects.every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=112&&r.y+r.h<=86));
+  assert.ok(rects.some(r=>r.cor==='#fff0ce'));
+  rects.length=0;b.receberDano(20);b.desenhar(ctx);
+  assert.equal(b.vida,300);assert.ok(rects.some(r=>r.cor==='#ffe2d9'));
+  b.atualizar(.1,450);assert.equal(b.flashDano,0);
 });

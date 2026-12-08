@@ -1,6 +1,7 @@
 import { Entidade, Colisor } from './Entidade.js';
 import { Projetil } from './Projetil.js';
 import { CHEFES } from './Fases.js';
+import { desenharPiranha } from './SpritePiranha.js';
 export class Inimigo extends Entidade {
   #vida;
   constructor(x, y, tipo = 'comum', fase = 1) {
@@ -51,10 +52,10 @@ export class InimigoEspecial extends Inimigo {
     this.altura=fase===8?100:86;
     this.vidaMaxima=this.dados.vida;this.vida=this.vidaMaxima;
     this.dano=35;this.pontos=1000+fase*100;this.cor=this.dados.cor;
-    this.fase=fase;this.amplitude=this.dados.amplitude;this.rajada=0;
+    this.fase=fase;this.amplitude=this.dados.amplitude;this.rajada=0;this.flashDano=0;
   }
   atualizar(dt, altura, nave, largura=900) {
-    this.tempo+=dt;this.recarga-=dt;
+    this.tempo+=dt;this.recarga-=dt;this.flashDano=Math.max(0,this.flashDano-dt);
     this.x=Math.max(largura-this.largura-65,this.x-95*dt);
     const amplitude=[2,3,5,7,8].includes(this.fase)?Math.min(this.amplitude,Math.max(0,(altura-this.altura)/2-120)):this.amplitude;
     this.y=(altura-this.altura)/2+Math.sin(this.tempo*this.dados.ritmo)*amplitude;
@@ -63,6 +64,7 @@ export class InimigoEspecial extends Inimigo {
     // A nave-mãe tem um escudo intermitente; o laser e o míssil o atravessam.
     if(this.fase===6&&Math.floor(this.tempo)%4<2&&dano<90)dano=Math.max(1,Math.ceil(dano/3));
     super.receberDano(dano);
+    if(dano>0)this.flashDano=.09;
   }
   atirar(nave) {
     if(this.recarga>0)return [];
@@ -73,6 +75,7 @@ export class InimigoEspecial extends Inimigo {
     return tiros.map(vy=>new Projetil(this.x-12,this.y+this.altura/2,-240-this.fase*5,vy,15,'inimigo'));
   }
   desenhar(ctx) {
+    if(this.dados.forma==='piranha'){desenharPiranha(ctx,this);return;}
     const w=this.largura,h=this.altura,forma=this.dados.forma;
     ctx.save();ctx.translate(this.x,this.y);
     const bloco=(x,y,a,b,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,a,b);};
