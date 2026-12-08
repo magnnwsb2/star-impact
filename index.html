@@ -4,27 +4,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Star Impact</title>
-<link rel="stylesheet" href="style.css?ui=2">
+<link rel="stylesheet" href="style.css?ui=3">
 </head>
 <body>
-<main id="jogo-app">
+<main id="jogo-app" data-toque="direto" data-auto="false">
 <header><h1>STAR <span>IMPACT</span></h1><p>Arcade espacial • Projeto Unidade 3 • v5.1.0</p></header>
 <section class="painel">
 <div class="hud"><div class="vidas"><span>VIDAS</span><span id="coracoes" aria-hidden="true">♥♥♥♥♥</span><progress id="vida" max="100" value="100" aria-label="Vida"></progress> <span id="hp">100</span></div><div>FASE <b id="fase">1/8</b></div><div>PONTOS <b id="pontos">0</b></div><div>RECORDE <b id="recorde">0</b></div><div class="arma-atual">ARMA <b id="arma">Normal</b> <span id="tempo-arma">∞</span></div></div>
 <div class="campo">
 <div class="tela">
 <canvas id="canvas" width="900" height="450" aria-label="Campo de jogo Star Impact"></canvas>
-<div id="overlay" class="overlay"><div class="janela"><small>COMBATE ESPACIAL</small><h2 id="titulo">STAR IMPACT</h2><p id="mensagem">Pilote sua nave, derrote os invasores e sobreviva a oito setores da galáxia.</p><button id="acao">JOGAR</button><p class="dica">Setas ou WASD • Espaço: tiro • Mouse: mover / botão esquerdo: tiro • P: pausa</p><p class="dica-toque">Use o joystick e mantenha ATIRAR pressionado ou ligue AUTO. Para uma tela maior, gire o celular.</p></div></div>
+<div id="overlay" class="overlay"><div class="janela"><small>COMBATE ESPACIAL</small><h2 id="titulo">STAR IMPACT</h2><p id="mensagem">Pilote sua nave, derrote os invasores e sobreviva a oito setores da galáxia.</p><button id="acao">JOGAR</button><p class="dica">Setas ou WASD • Espaço: tiro • Mouse: mover / botão esquerdo: tiro • P: pausa</p><p class="dica-toque">Arraste o dedo no campo para pilotar. Ligue AUTO para atirar sem outro dedo. Você pode alternar para JOYSTICK. Gire o celular para ampliar.</p></div></div>
 </div>
 <div class="controles" id="controles" aria-label="Controles por toque" data-ativo="false">
   <div id="joystick" class="joystick" role="group" aria-label="Joystick: mova o dedo para controlar a nave"><span class="joystick-eixo" aria-hidden="true"></span><span id="joystick-manopla" class="joystick-manopla" aria-hidden="true"></span></div>
   <button id="tiro-touch" class="tiro-touch" type="button" aria-label="Manter pressionado para atirar">ATIRAR</button>
 </div>
 </div>
-<div class="rodape"><span id="status">Pronto para decolar</span><div><button id="auto-tiro" type="button" aria-pressed="false" title="Ativar ou desativar o disparo contínuo">AUTO: OFF</button> <button id="som" aria-pressed="true">SOM: ON</button> <button id="ranking">TOP SCORES</button> <button id="pausa" disabled>PAUSAR</button> <button id="tela-cheia" type="button" aria-pressed="false" title="Ampliar o jogo">⛶ TELA CHEIA</button></div></div>
+<div class="rodape"><span id="status">Pronto para decolar</span><div><button id="modo-toque" type="button" aria-pressed="false" title="Alternar entre toque direto e joystick">TOQUE: DIRETO</button> <button id="auto-tiro" type="button" aria-pressed="false" title="Ativar ou desativar o disparo contínuo">AUTO: OFF</button> <button id="musica" type="button" aria-pressed="true">MÚSICA: ON</button> <button id="som" type="button" aria-pressed="true">EFEITOS: ON</button> <button id="ranking">TOP SCORES</button> <button id="pausa" disabled>PAUSAR</button> <button id="tela-cheia" type="button" aria-pressed="false" title="Ampliar o jogo">⛶ TELA CHEIA</button></div></div>
 </section>
 <p class="legenda"><span>✚ Cura +25</span><span>🛡 Escudo 7s</span><span>♥ Vida extra</span><span>⚡ Rápida</span><span>💎 Laser</span><span>🚀 Míssil</span><span>⋰ Tripla</span><span>◉ Plasma</span></p>
 <section id="top-scores" class="ranking" hidden><div class="janela"><h2>TOP SCORES</h2><ol id="lista-ranking"></ol><button id="fechar-ranking">FECHAR</button></div></section>
 </main>
-<script type="module" src="js/main.js?v=5.1.0&amp;ui=2"></script>
+<script type="module" src="js/main.js?v=5.1.0&amp;ui=3"></script>
 </body></html>

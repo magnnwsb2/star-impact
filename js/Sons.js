@@ -16,10 +16,9 @@ const EFEITOS={
 export class Sons {
  constructor(){this.ctx=null;this.ativo=true;this.ultimo={};}
  iniciar(){
-   if(!this.ativo)return;
    try{const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)return;this.ctx??=new Audio();if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});}catch{}
  }
- alternar(){this.ativo=!this.ativo;if(this.ativo)this.iniciar();else if(this.ctx)this.ctx.suspend().catch(()=>{});return this.ativo;}
+ alternar(){this.ativo=!this.ativo;this.iniciar();return this.ativo;}
  tocar(nome){
    const c=this.ctx;if(!this.ativo||!c||c.state!=='running'||!EFEITOS[nome])return;
    const agora=c.currentTime;if(agora-(this.ultimo[nome]??-100)<.055)return;this.ultimo[nome]=agora;
