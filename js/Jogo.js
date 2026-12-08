@@ -13,11 +13,18 @@ export class Jogo {
     this.nave=new Nave(80,this.altura/2-15);
     this.inimigos=[];this.projeteis=[];this.poderes=[];this.particulas=[];
     this.fase=1;this.pontos=0;this.recordeInicial=this.recorde;this.fasesSuperadas=0;this.itensColetados=0;this.inimigosDerrotados=0;this.tempo=0;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
-    this.chefe=null;this.estado='jogando';this.totalInimigos=0;this.totalPoderes=0;
+    this.chefe=null;this.estado='intro_fase';this.tempoIntro=2;this.totalInimigos=0;this.totalPoderes=0;
   }
   alternarPausa(){
-    if(this.estado==='jogando')this.estado='pausa';
-    else if(this.estado==='pausa')this.estado='jogando';
+    if(['jogando','intro_fase','saida_fase'].includes(this.estado)){this.estadoAnterior=this.estado;this.estado='pausa';}
+    else if(this.estado==='pausa')this.estado=this.estadoAnterior;
+  }
+  concluirFase(){
+    if(this.estado!=='jogando')return;
+    this.estado='saida_fase';
+    this.inimigos=[];this.projeteis=[];this.poderes=[];
+    this.nave.invulneravel=0;
+    this.tempoSaida=0;
   }
   avancarFase(){
     this.fasesSuperadas++;this.pontos+=500;
@@ -26,20 +33,35 @@ export class Jogo {
     this.fase++;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
     this.inimigos=[];this.projeteis=[];this.poderes=[];this.chefe=null;
     this.nave.vida+=15;
+    this.estado='intro_fase';this.tempoIntro=2;this.particulas=[];
     this.nave.x=80;this.nave.y=this.altura/2-this.nave.altura/2;
   }
   atualizar(dt,teclas=new Set()){
+    if(this.estado==='intro_fase'){
+      this.tempoIntro=Math.max(0,this.tempoIntro-dt);
+      if(this.tempoIntro===0)this.estado='jogando';
+      return;
+    }
+    if(this.estado==='saida_fase'){
+      this.tempo+=dt;this.tempoSaida+=dt;
+      const centro=(this.altura-this.nave.altura)/2;
+      this.nave.y+=Colisor.limitar(centro-this.nave.y,-240*dt,240*dt);
+      this.nave.x+=(280+Math.min(420,this.tempoSaida*250))*dt;
+      for(const p of this.particulas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vida-=dt;}
+      this.particulas=this.particulas.filter(p=>p.vida>0);
+      if(this.nave.x>this.largura+20)this.avancarFase();
+      return;
+    }
     if(this.estado!=='jogando')return;
     this.tempo+=dt;this.tempoFase+=dt;
     this.nave.atualizar(dt,teclas,this.largura,this.altura);
-    if(teclas.has('Space'))this.projeteis.push(...this.nave.atirar());
-    if(teclas.has('KeyX'))this.projeteis.push(...this.nave.dispararEspecial(this.largura));
+    if(teclas.has('Space'))this.projeteis.push(...this.nave.atirar(this.largura));
     if(this.fase===9){
       for(const p of this.projeteis){p.atualizar(dt,[]);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
       this.verificarTerreno();
       this.projeteis=this.projeteis.filter(p=>p.ativa);
       if(this.nave.vida===0)this.estado='gameover';
-      else if(this.tempoFase>=20)this.avancarFase();
+      else if(this.tempoFase>=20)this.concluirFase();
       return;
     }
     // Grupos de inimigos chegam durante a fase; depois surge o chefe.
@@ -55,8 +77,8 @@ export class Jogo {
       this.inimigos.push(this.chefe);
     }
     if(this.tempoFase>=this.proximoPoder){
-      this.proximoPoder+=7;
-      const tipo=['cura','escudo','triplo','municao','vida'][this.totalPoderes++%5];
+      this.proximoPoder+=5;
+      const tipo=['rapida','cura','laser','escudo','missil','vida','triplo','cura','plasma','escudo'][this.totalPoderes++%10];
       this.poderes.push(new PowerUp(this.largura-1,Colisor.limitar(this.nave.y,this.fase===1?15:120,this.altura-(this.fase===1?40:145)),tipo));
     }
     for(const e of this.inimigos){
@@ -76,7 +98,7 @@ export class Jogo {
     this.particulas=this.particulas.filter(p=>p.vida>0);
     this.recorde=Math.max(this.recorde,this.pontos);
     if(this.nave.vida===0)this.estado='gameover';
-    else if(this.chefe&&!this.chefe.ativa)this.avancarFase();
+    else if(this.chefe&&!this.chefe.ativa)this.concluirFase();
   }
   explosao(x,y,cor){
     for(let i=0;i<14;i++){

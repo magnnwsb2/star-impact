@@ -39,3 +39,24 @@ export class Missil extends Projetil {
     ctx.fillStyle='#e75a42';ctx.fillRect(3,0,5,10);ctx.restore();
   }
 }
+
+// Cada upgrade substitui a arma principal; os tiros comuns continuam ilimitados.
+export const ARMAS={
+  normal:{nome:'Normal',intervalo:.18,duracao:0,cor:'#73f4ff',simbolo:'N'},
+  rapida:{nome:'Rápida',intervalo:.085,duracao:12,cor:'#7fffc1',simbolo:'R'},
+  laser:{nome:'Laser',intervalo:.60,duracao:12,cor:'#ee81ff',simbolo:'L'},
+  missil:{nome:'Míssil',intervalo:.75,duracao:12,cor:'#ffbb65',simbolo:'M'},
+  triplo:{nome:'Tripla',intervalo:.24,duracao:12,cor:'#ffd56a',simbolo:'3'},
+  plasma:{nome:'Plasma',intervalo:.34,duracao:12,cor:'#66baff',simbolo:'P'}
+};
+export class Plasma extends Projetil {
+  constructor(x,y){
+    super(x,y-7,380,0,45,'jogador');this.largura=20;this.altura=14;
+  }
+  desenhar(ctx){
+    ctx.save();ctx.translate(this.x,this.y);
+    ctx.fillStyle='#326fff';ctx.fillRect(0,3,20,8);ctx.fillRect(4,0,12,14);
+    ctx.fillStyle='#72e8ff';ctx.fillRect(4,3,12,8);
+    ctx.fillStyle='#f0ffff';ctx.fillRect(8,5,5,4);ctx.restore();
+  }
+}
