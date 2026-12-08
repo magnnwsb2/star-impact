@@ -1,10 +1,17 @@
-import { Nave } from './Nave.js?v=4.3.0';
-import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.5.0';
-import { PowerUp } from './PowerUp.js?v=4.3.0';
+import { Nave } from './Nave.js?v=4.6.0';
+import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.6.0';
+import { PowerUp } from './PowerUp.js?v=4.6.0';
 import { Colisor } from './Entidade.js?v=4.3.0';
 import { terreno } from './Terreno.js?v=4.3.0';
 import { gradeLaser } from './EfeitosFase.js?v=4.5.0';
 export { FASES } from './Fases.js?v=4.3.0';
+// Quantidades programadas de naves comuns; mini boss e reforços são adicionais.
+export const ONDAS=[
+ {quantidade:16,duracao:22},{quantidade:20,duracao:25},
+ {quantidade:24,duracao:28},{quantidade:28,duracao:31},
+ {quantidade:32,duracao:34},{quantidade:36,duracao:37},
+ {quantidade:40,duracao:40},{quantidade:44,duracao:43}
+];
 export class Jogo {
   constructor(largura=900,altura=450) {
     this.largura=largura;this.altura=altura;this.recorde=0;
@@ -14,7 +21,7 @@ export class Jogo {
     this.nave=new Nave(80,this.altura/2-15);
     this.inimigos=[];this.projeteis=[];this.poderes=[];this.particulas=[];
     this.fase=1;this.pontos=0;this.recordeInicial=this.recorde;this.fasesSuperadas=0;this.itensColetados=0;this.inimigosDerrotados=0;this.tempo=0;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
-    this.chefe=null;this.miniBossSpawnado=false;this.estado='intro_fase';this.tempoIntro=2;this.totalInimigos=0;this.totalPoderes=0;
+    this.chefe=null;this.miniBossSpawnado=false;this.estado='intro_fase';this.tempoIntro=2;this.totalInimigos=0;this.inimigosDaOnda=0;this.totalPoderes=0;
   }
   alternarPausa(){
     if(['jogando','intro_fase','saida_fase'].includes(this.estado)){this.estadoAnterior=this.estado;this.estado='pausa';}
@@ -31,7 +38,7 @@ export class Jogo {
     this.fasesSuperadas++;this.pontos+=500;
     if(this.fase===8&&this.pontos<=this.recordeInicial){this.estado='vitoria';this.recorde=Math.max(this.recorde,this.pontos);return;}
     if(this.fase===9){this.estado='vitoria';this.recorde=Math.max(this.recorde,this.pontos);return;}
-    this.fase++;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
+    this.fase++;this.tempoFase=0;this.inimigosDaOnda=0;this.proximoInimigo=0.7;this.proximoPoder=5;
     this.inimigos=[];this.projeteis=[];this.poderes=[];this.chefe=null;this.miniBossSpawnado=false;
     this.nave.vida+=15;
     this.estado='intro_fase';this.tempoIntro=2;this.particulas=[];
@@ -76,20 +83,25 @@ export class Jogo {
       else if(this.tempoFase>=20)this.concluirFase();
       return;
     }
-    // Grupos de inimigos chegam durante a fase; depois surge o chefe.
-    if(this.tempoFase<16 && this.tempoFase>=this.proximoInimigo){
-      this.proximoInimigo+=Math.max(0.85,1.65-this.fase*.18);
+    const onda=ONDAS[this.fase-1];
+    const intervalo=(onda.duracao-2-.7)/(onda.quantidade-1);
+    while(this.inimigosDaOnda<onda.quantidade&&this.tempoFase>=this.proximoInimigo){
       const tabela=this.fase<=2?['verde','azul','verde','laranja','vermelho','verde']:this.fase<=4?['verde','azul','laranja','vermelho']:['azul','laranja','vermelho','verde','vermelho'];
-      const tipo=tabela[this.totalInimigos%tabela.length];this.totalInimigos++;
+      const tipo=tabela[this.inimigosDaOnda%tabela.length];
       const y=this.fase===1?28+Math.random()*(this.altura-90):115+Math.random()*Math.max(1,this.altura-270);
       this.inimigos.push(new Inimigo(this.largura-1,y,tipo,this.fase));
-      if(this.totalInimigos%3===0)this.inimigos.push(new Inimigo(this.largura-1,Math.max(this.fase===1?8:115,y-100),'verde',this.fase));
+      this.totalInimigos++;this.inimigosDaOnda++;
+      if(this.inimigosDaOnda%4===0&&this.inimigosDaOnda<onda.quantidade){
+        this.inimigos.push(new Inimigo(this.largura-1,Math.max(this.fase===1?12:120,y-82),'verde',this.fase));
+        this.totalInimigos++;this.inimigosDaOnda++;
+      }
+      this.proximoInimigo=.7+this.inimigosDaOnda*intervalo;
     }
-    if(this.tempoFase>=8&&!this.miniBossSpawnado){
+    if(this.tempoFase>=onda.duracao/2&&!this.miniBossSpawnado){
       this.miniBossSpawnado=true;
       this.inimigos.push(new Inimigo(this.largura-1,this.altura/2-28,'dourado',this.fase));
     }
-    if(this.tempoFase>=16 && !this.chefe){
+    if(this.tempoFase>=onda.duracao && !this.chefe){
       this.chefe=new InimigoEspecial(this.largura-1,this.altura/2-43,this.fase);
       this.inimigos.push(this.chefe);
     }

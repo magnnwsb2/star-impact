@@ -1,17 +1,17 @@
 import { gradeLaser, pontosFogos, FRASE_FOGOS, desenharFogos, desenharGradeLaser } from '../js/EfeitosFase.js?v=4.5.0';
 import { MODELOS_INIMIGOS, SPRITES_INIMIGOS } from '../js/SpriteInimigos.js?v=4.4.0';
 import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.3.0';
-import { SPRITE_NAVE } from '../js/SpriteNave.js?v=4.3.0';
-import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.3.0';
+import { SPRITE_NAVE } from '../js/SpriteNave.js?v=4.6.0';
+import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.6.0';
 import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo } from '../js/Jogo.js?v=4.5.0';
+import { Jogo, ONDAS } from '../js/Jogo.js?v=4.6.0';
 import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
-import { Nave } from '../js/Nave.js?v=4.3.0';
-import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.5.0';
-import { Projetil } from '../js/Projetil.js?v=4.3.0';
-import { PowerUp } from '../js/PowerUp.js?v=4.3.0';
+import { Nave } from '../js/Nave.js?v=4.6.0';
+import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.6.0';
+import { Projetil } from '../js/Projetil.js?v=4.6.0';
+import { PowerUp } from '../js/PowerUp.js?v=4.6.0';
 test('herança, super e atributos privados com getters e setters',()=>{
   const n=new Nave(0,0),e=new Inimigo(0,0),p=new Projetil(0,0,1,0,20,'jogador');
   for(const o of [n,e,p,new PowerUp(0,0,'cura')])assert.ok(o instanceof Entidade);
@@ -55,7 +55,7 @@ test('menu, pausa, game over e reinício',()=>{
 test('oito chefes, fase bônus por recorde e vitória',()=>{
   const j=new Jogo();j.iniciar();j.atualizar(2.1);const nomes=new Set();
   for(let f=1;f<=8;f++){
-    j.tempoFase=16;j.atualizar(.01);assert.ok(j.chefe instanceof InimigoEspecial);
+    j.tempoFase=ONDAS[f-1].duracao;j.atualizar(.01);assert.ok(j.chefe instanceof InimigoEspecial);
     nomes.add(j.chefe.nome);j.chefe.receberDano(10000);j.chefe.atualizarEspecial(1.5);j.chefe.atualizarEspecial(.9);j.chefe.receberDano(10000);j.atualizar(.01);
     assert.equal(j.estado,'saida_fase');j.atualizar(4);assert.equal(j.estado,'intro_fase');j.atualizar(2.1);
     assert.equal(j.estado,'jogando');
@@ -231,9 +231,9 @@ test('cinco sprites diferentes e dimensões coerentes com a colisão',()=>{
   }
   assert.equal(formas.size,5);
 });
-test('mini boss aparece aos oito segundos e não bloqueia ondas comuns',()=>{
+test('mini boss aparece no meio da onda e não bloqueia ondas comuns',()=>{
   const j=new Jogo();j.iniciar();j.atualizar(2);j.nave.escudo=100;
-  for(let i=0;i<159;i++)j.atualizar(.05);
+  for(let i=0;i<219;i++)j.atualizar(.05);
   assert.equal(j.inimigos.filter(e=>e.miniBoss).length,0);
   j.atualizar(.1);assert.equal(j.inimigos.filter(e=>e.miniBoss).length,1);
   assert.ok(j.inimigos.some(e=>!e.miniBoss));const n=j.totalInimigos;
@@ -333,4 +333,27 @@ test('celebração permanece tempo suficiente e forma frase com partículas',()=
  let n=0;const ctx={save(){},restore(){},fillRect(){n++;}};
  desenharFogos(ctx,900,450,1.4);assert.ok(n>300);desenharGradeLaser(ctx,900,450,'laser');
  j.atualizar(2);assert.equal(j.estado,'intro_fase');assert.equal(j.fase,2);
+});
+
+test('ondas crescem de forma progressiva e respeitam a quota programada',()=>{
+ for(let i=0;i<8;i++){
+  const j=new Jogo();j.iniciar();j.atualizar(2);j.fase=i+1;const cfg=ONDAS[i];
+  for(let k=0;k<Math.ceil(cfg.duracao/.05)+2;k++){j.nave.escudo=10000;j.atualizar(.05);}
+  assert.equal(j.inimigosDaOnda,cfg.quantidade);assert.equal(j.totalInimigos,cfg.quantidade);
+  if(!(j.chefe instanceof InimigoEspecial))throw Error('chefe fase '+(i+1)+' tempo '+j.tempoFase+' estado '+j.estado);
+  assert.ok(j.miniBossSpawnado);assert.equal(cfg.quantidade,16+4*i);
+ }
+});
+test('projéteis novos preservam dimensões e dano e usam cores distintas',()=>{
+ const n=new Nave(100,100),rects=[];
+ const ctx={fillStyle:'',save(){},restore(){},translate(){},fillRect(x,y,w,h){rects.push({x,y,w,h,cor:this.fillStyle});}};
+ for(const arma of Object.keys(ARMAS)){
+   n.equiparArma(arma);const [p]=n.atirar(900),w=p.largura,h=p.altura,d=p.dano;
+   rects.length=0;p.desenhar(ctx);assert.ok(rects.length>=3);
+   assert.ok(new Set(rects.map(r=>r.cor)).size>=2);
+   assert.ok(rects.every(r=>r.w>=0&&r.h>=0));
+   assert.equal(p.largura,w);assert.equal(p.altura,h);assert.equal(p.dano,d);
+ }
+ const p=new Projetil(100,100,-240,0,10,'inimigo');rects.length=0;p.desenhar(ctx);
+ assert.ok(rects.some(r=>r.cor==='#ff6277'));assert.equal(p.dano,10);
 });
