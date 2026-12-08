@@ -81,19 +81,19 @@ body.interface-ampliada{overflow:hidden}
 /* Toque direto libera o campo visual. O joystick continua opcional. */
 #modo-toque{display:none}
 #musica[aria-pressed="false"],#som[aria-pressed="false"]{opacity:.72}
-#jogo-app[data-toque="direto"] #canvas{touch-action:none;-webkit-touch-callout:none}
-#jogo-app[data-toque="direto"] .joystick{display:none}
-#jogo-app[data-toque="direto"] .controles[data-ativo="false"],
-#jogo-app[data-toque="direto"][data-auto="true"] .controles{display:none}
-#jogo-app[data-toque="direto"] .controles{justify-content:flex-end;padding:5px 10px;gap:0}
-#jogo-app[data-toque="direto"] .tiro-touch{border-radius:8px;width:auto;min-width:110px;height:42px;font-size:12px;padding:0 16px;opacity:1}
+#jogo-app:is([data-toque="direto"],[data-toque="relativo"]) #canvas{touch-action:none;-webkit-touch-callout:none}
+#jogo-app:is([data-toque="direto"],[data-toque="relativo"]) .joystick{display:none}
+#jogo-app:is([data-toque="direto"],[data-toque="relativo"]) .controles[data-ativo="false"],
+#jogo-app:is([data-toque="direto"],[data-toque="relativo"])[data-auto="true"] .controles{display:none}
+#jogo-app:is([data-toque="direto"],[data-toque="relativo"]) .controles{justify-content:flex-end;padding:5px 10px;gap:0}
+#jogo-app:is([data-toque="direto"],[data-toque="relativo"]) .tiro-touch{border-radius:8px;width:auto;min-width:110px;height:42px;font-size:12px;padding:0 16px;opacity:1}
 @media(any-pointer:coarse),(max-width:700px){
  #modo-toque{display:inline-block}
- #jogo-app[data-toque="direto"].tela-cheia .controles{position:static;flex:none;pointer-events:auto}
- #jogo-app[data-toque="direto"]:fullscreen .controles{position:static;flex:none;pointer-events:auto}
+ #jogo-app:is([data-toque="direto"],[data-toque="relativo"]).tela-cheia .controles{position:static;flex:none;pointer-events:auto}
+ #jogo-app:is([data-toque="direto"],[data-toque="relativo"]):fullscreen .controles{position:static;flex:none;pointer-events:auto}
 }
 @media(max-height:460px) and (orientation:landscape){
- #jogo-app[data-toque="direto"] .tiro-touch{height:32px}
+ #jogo-app:is([data-toque="direto"],[data-toque="relativo"]) .tiro-touch{height:32px}
 }
 
 /* Paisagem obrigatória no celular; modo compacto usa toda a área útil. */
@@ -123,9 +123,15 @@ body.orientacao-bloqueada,body.mobile-paisagem{overflow:hidden;overscroll-behavi
 #jogo-app.mobile-paisagem .joystick,#jogo-app.mobile-paisagem .tiro-touch{pointer-events:auto;opacity:.78}
 #jogo-app.mobile-paisagem .joystick{width:82px;height:82px}
 #jogo-app.mobile-paisagem .tiro-touch{width:74px;height:74px}
-#jogo-app.mobile-paisagem[data-toque="direto"] .controles{position:absolute;pointer-events:none}
-#jogo-app.mobile-paisagem[data-toque="direto"] .tiro-touch{width:auto;min-width:84px;height:34px;padding:0 12px;font-size:11px}
+#jogo-app.mobile-paisagem:is([data-toque="direto"],[data-toque="relativo"]) .controles{position:absolute;pointer-events:none}
+#jogo-app.mobile-paisagem:is([data-toque="direto"],[data-toque="relativo"]) .tiro-touch{width:auto;min-width:84px;height:34px;padding:0 12px;font-size:11px}
 #jogo-app.mobile-paisagem .ranking{position:absolute;z-index:100}
 #jogo-app.mobile-paisagem .ranking .janela{max-height:100%;overflow:auto}
 #jogo-app.mobile-paisagem .overlay .janela{max-height:100%;overflow:auto}
 #jogo-app.mobile-paisagem .dica{display:none}
+
+/* A sensibilidade ocupa apenas um botão compacto no rodapé. */
+#sensibilidade-toque{display:none}
+@media(any-pointer:coarse),(max-width:700px){
+ #jogo-app[data-toque="relativo"] #sensibilidade-toque{display:inline-block;color:#a6dcff}
+}

@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Star Impact</title>
-<link rel="stylesheet" href="style.css?ui=4">
+<link rel="stylesheet" href="style.css?ui=5">
 </head>
 <body>
-<main id="jogo-app" data-toque="direto" data-auto="false">
+<main id="jogo-app" data-toque="relativo" data-auto="false">
 <section id="orientacao" class="aviso-orientacao" aria-labelledby="orientacao-titulo" hidden>
  <div class="janela"><small>STAR IMPACT</small><svg width="100" height="78" viewBox="0 0 100 78" aria-hidden="true"><g fill="none" stroke="#65dfff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="27" height="48" rx="5"/><path d="M40 12 Q78 5 80 28 M71 22 L80 29 L88 20"/><rect x="43" y="35" width="49" height="27" rx="5"/></g><circle cx="21.5" cy="49" r="2" fill="#65dfff"/><circle cx="85" cy="48.5" r="2" fill="#65dfff"/></svg><h2 id="orientacao-titulo">GIRE O CELULAR</h2><p>Para jogar, coloque o aparelho na horizontal.</p><button id="ativar-paisagem" type="button">ATIVAR PAISAGEM</button><p class="dica">Se a rotação não acontecer, desbloqueie a rotação automática do aparelho e gire-o manualmente.</p></div>
 </section>
@@ -17,17 +17,17 @@
 <div class="campo">
 <div class="tela">
 <canvas id="canvas" width="900" height="450" aria-label="Campo de jogo Star Impact"></canvas>
-<div id="overlay" class="overlay"><div class="janela"><small>COMBATE ESPACIAL</small><h2 id="titulo">STAR IMPACT</h2><p id="mensagem">Pilote sua nave, derrote os invasores e sobreviva a oito setores da galáxia.</p><button id="acao">JOGAR</button><p class="dica">Setas ou WASD • Espaço: tiro • Mouse: mover / botão esquerdo: tiro • P: pausa</p><p class="dica-toque">Arraste o dedo no campo para pilotar. Ligue AUTO para atirar sem outro dedo. Você pode alternar para JOYSTICK. Gire o celular para ampliar.</p></div></div>
+<div id="overlay" class="overlay"><div class="janela"><small>COMBATE ESPACIAL</small><h2 id="titulo">STAR IMPACT</h2><p id="mensagem">Pilote sua nave, derrote os invasores e sobreviva a oito setores da galáxia.</p><button id="acao">JOGAR</button><p class="dica">Setas ou WASD • Espaço: tiro • Mouse: mover / botão esquerdo: tiro • P: pausa</p><p class="dica-toque">Arraste o dedo em qualquer ponto do campo, sem precisar tocar na nave. Ligue AUTO para atirar sem outro dedo. Alterne os modos em TOQUE e ajuste SENS. se necessário.</p></div></div>
 </div>
 <div class="controles" id="controles" aria-label="Controles por toque" data-ativo="false">
   <div id="joystick" class="joystick" role="group" aria-label="Joystick: mova o dedo para controlar a nave"><span class="joystick-eixo" aria-hidden="true"></span><span id="joystick-manopla" class="joystick-manopla" aria-hidden="true"></span></div>
   <button id="tiro-touch" class="tiro-touch" type="button" aria-label="Manter pressionado para atirar">ATIRAR</button>
 </div>
 </div>
-<div class="rodape"><span id="status">Pronto para decolar</span><div><button id="modo-toque" type="button" aria-pressed="false" title="Alternar entre toque direto e joystick">TOQUE: DIRETO</button> <button id="auto-tiro" type="button" aria-pressed="false" title="Ativar ou desativar o disparo contínuo">AUTO: OFF</button> <button id="musica" type="button" aria-pressed="true">MÚSICA: ON</button> <button id="som" type="button" aria-pressed="true">EFEITOS: ON</button> <button id="ranking">TOP SCORES</button> <button id="pausa" disabled>PAUSAR</button> <button id="tela-cheia" type="button" aria-pressed="false" title="Ampliar o jogo">⛶ TELA CHEIA</button></div></div>
+<div class="rodape"><span id="status">Pronto para decolar</span><div><button id="modo-toque" type="button" title="Alternar entre relativo, direto e joystick">TOQUE: RELATIVO</button> <button id="sensibilidade-toque" type="button" title="Alterar sensibilidade do toque relativo (0,5x a 2,5x)">SENS.: 1,5x</button> <button id="auto-tiro" type="button" aria-pressed="false" title="Ativar ou desativar o disparo contínuo">AUTO: OFF</button> <button id="musica" type="button" aria-pressed="true">MÚSICA: ON</button> <button id="som" type="button" aria-pressed="true">EFEITOS: ON</button> <button id="ranking">TOP SCORES</button> <button id="pausa" disabled>PAUSAR</button> <button id="tela-cheia" type="button" aria-pressed="false" title="Ampliar o jogo">⛶ TELA CHEIA</button></div></div>
 </section>
 <p class="legenda"><span>✚ Cura +25</span><span>🛡 Escudo 7s</span><span>♥ Vida extra</span><span>⚡ Rápida</span><span>💎 Laser</span><span>🚀 Míssil</span><span>⋰ Tripla</span><span>◉ Plasma</span></p>
 <section id="top-scores" class="ranking" hidden><div class="janela"><h2>TOP SCORES</h2><ol id="lista-ranking"></ol><button id="fechar-ranking">FECHAR</button></div></section>
 </main>
-<script type="module" src="js/main.js?v=5.1.0&amp;ui=4"></script>
+<script type="module" src="js/main.js?v=5.1.0&amp;ui=5"></script>
 </body></html>

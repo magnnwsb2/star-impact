@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Entrada, direcoesJoystick, pontoMouse, pontoToque } from '../js/Controles.js?ui=3';
+import { Entrada, direcoesJoystick, pontoMouse, pontoToque, ToqueRelativo, proximaSensibilidade } from '../js/Controles.js?ui=5';
 test('joystick neutro tem zona morta e mantém manopla limitada',()=>{
  const a=direcoesJoystick(2,2,30);assert.equal(a.teclas.length,0);
  const b=direcoesJoystick(100,0,30);assert.equal(b.x,30);assert.equal(b.y,0);assert.equal(b.teclas[0],'ArrowRight');
@@ -54,4 +54,29 @@ test('toque direto desloca a nave acima do dedo e respeita barras e limites',()=
  const r={left:0,top:0,width:900,height:450};
  assert.equal(pontoToque(100,100,r,900,450).y,76);assert.equal(pontoToque(100,10,r,900,450).y,0);
  assert.equal(pontoToque(-5,100,r,900,450),null);assert.equal(pontoToque(-5,100,r,900,450,true).x,0);
+});
+
+test('toque relativo começa sem deslocar nave, independente do local do dedo',()=>{
+ const t=new ToqueRelativo();const nave={x:100,y:100,largura:48,altura:30};
+ t.iniciar(500,300);assert.equal(t.destino,null);assert.equal(t.mover(500,300,1,1.5,nave,900,450),null);
+ const p=t.mover(520,290,1,1.5,nave,900,450);assert.equal(p.x,154);assert.equal(p.y,100);
+});
+test('deslocamento relativo usa escala visual e sensibilidade ajustável',()=>{
+ const t=new ToqueRelativo(),nave={x:100,y:100,largura:48,altura:30};
+ t.iniciar(100,100);let p=t.mover(110,105,.5,2,nave,900,450);assert.equal(p.x,164);assert.equal(p.y,135);
+ p=t.mover(105,100,.5,2,nave,900,450);assert.equal(p.x,144);assert.equal(p.y,115);
+});
+test('soltar e reposicionar o dedo não conserva destino anterior',()=>{
+ const t=new ToqueRelativo(),nave={x:100,y:100,largura:48,altura:30};
+ t.iniciar(100,100);t.mover(400,300,1,1.5,nave,900,450);t.limpar();
+ assert.equal(t.destino,null);assert.equal(t.mover(300,200,1,1.5,nave,900,450),null);
+ nave.x=150;t.iniciar(700,300);const p=t.mover(710,300,1,1.5,nave,900,450);assert.equal(p.x,189);
+});
+test('limites do gesto não acumulam deslocamento além do campo',()=>{
+ const t=new ToqueRelativo(),nave={x:800,y:400,largura:48,altura:30};
+ t.iniciar(100,100);let p=t.mover(900,800,1,2.5,nave,900,450);assert.equal(p.x,876);assert.equal(p.y,435);
+ p=t.mover(890,790,1,2.5,nave,900,450);assert.equal(p.x,851);assert.equal(p.y,410);
+});
+test('sensibilidade percorre as cinco opções e volta ao início',()=>{
+ assert.equal(proximaSensibilidade(1.5),2);assert.equal(proximaSensibilidade(2.5),.5);assert.equal(proximaSensibilidade(.5),1);assert.equal(proximaSensibilidade(1),1.5);
 });

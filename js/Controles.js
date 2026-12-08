@@ -49,3 +49,30 @@ export function pontoToque(clientX,clientY,rect,w,h,limitar=false){
  const escala=Math.min(rect.width/w,rect.height/h);
  return {x:p.x,y:Math.max(0,p.y-Math.min(46,24/escala))};
 }
+
+// O gesto relativo funciona como um touchpad, sem mover a nave no primeiro toque.
+export class ToqueRelativo {
+ constructor(){this.ultimo=null;this.destino=null;}
+ iniciar(x,y){this.ultimo={x,y};this.destino=null;}
+ limpar(){this.ultimo=null;this.destino=null;}
+ mover(x,y,escala,sensibilidade,nave,largura,altura){
+  if(!this.ultimo||![x,y,escala,sensibilidade].every(Number.isFinite)||escala<=0)return null;
+  const dx=(x-this.ultimo.x)/escala,dy=(y-this.ultimo.y)/escala;
+  this.ultimo={x,y};
+  if(!dx&&!dy)return this.destino;
+  const ganho=Math.max(.5,Math.min(2.5,sensibilidade));
+  const centro={x:nave.x+nave.largura/2,y:nave.y+nave.altura/2};
+  const base=this.destino||centro;
+  const limitar=(v,min,max)=>Math.max(min,Math.min(max,v));
+  this.destino={
+   x:limitar(base.x+dx*ganho,nave.largura/2,largura-nave.largura/2),
+   y:limitar(base.y+dy*ganho,nave.altura/2,altura-nave.altura/2)
+  };
+  return this.destino;
+ }
+}
+export const SENSIBILIDADES_TOQUE=[.5,1,1.5,2,2.5];
+export function proximaSensibilidade(valor){
+ const i=SENSIBILIDADES_TOQUE.indexOf(valor);
+ return SENSIBILIDADES_TOQUE[(i+1)%SENSIBILIDADES_TOQUE.length];
+}

@@ -6,7 +6,7 @@ import { desenharDerrotaChefe } from './DerrotasChefes.js?v=5.1.0';
 import { Sons } from './Sons.js?v=4.8.0&ui=3';
 import { Musicas } from './Musicas.js?ui=3';
 import { ARMAS } from './Armas.js?v=5.1.0';
-import { Entrada, direcoesJoystick, pontoMouse, pontoToque } from './Controles.js?ui=3';
+import { Entrada, direcoesJoystick, pontoMouse, pontoToque, ToqueRelativo, proximaSensibilidade, SENSIBILIDADES_TOQUE } from './Controles.js?ui=5';
 import { estadoOrientacao, solicitarPaisagem } from './Orientacao.js?ui=4';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
@@ -25,9 +25,14 @@ jogo.recorde=Math.max(jogo.recorde,...ranking.map(x=>x.pontos),0);
 const recordeInicial=jogo.recorde;let recordeSalvo=recordeInicial,ultimo=performance.now(),estadoAnterior='';
 const teclasValidas=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyP','Escape'];
 const app=$('jogo-app'),joystick=$('joystick'),manopla=$('joystick-manopla'),tiroTouch=$('tiro-touch'),botaoTela=$('tela-cheia');
-let dedoJoystick=null,ampliado=false,trocandoTela=false,mouseCapturado=null,dedoDireto=null,modoToque='direto';
-const botaoModo=$('modo-toque');
-botaoModo.onclick=()=>{limparControles();modoToque=modoToque==='direto'?'joystick':'direto';app.dataset.toque=modoToque;botaoModo.textContent=modoToque==='direto'?'TOQUE: DIRETO':'TOQUE: JOYSTICK';botaoModo.setAttribute('aria-pressed',String(modoToque==='joystick'));};
+let dedoJoystick=null,ampliado=false,trocandoTela=false,mouseCapturado=null,dedoDireto=null,modoToque='relativo';
+const gestoRelativo=new ToqueRelativo(),botaoModo=$('modo-toque'),botaoSens=$('sensibilidade-toque');
+let sensibilidade=1.5;
+try{const s=Number(localStorage.getItem('star-impact-sensibilidade'));if(SENSIBILIDADES_TOQUE.includes(s))sensibilidade=s;}catch{}
+function atualizarSensibilidade(){botaoSens.textContent='SENS.: '+sensibilidade.toFixed(1).replace('.',',')+'x';}
+atualizarSensibilidade();
+botaoSens.onclick=()=>{limparControles();sensibilidade=proximaSensibilidade(sensibilidade);atualizarSensibilidade();try{localStorage.setItem('star-impact-sensibilidade',String(sensibilidade));}catch{}};
+botaoModo.onclick=()=>{limparControles();const modos=['relativo','direto','joystick'];modoToque=modos[(modos.indexOf(modoToque)+1)%modos.length];app.dataset.toque=modoToque;botaoModo.textContent='TOQUE: '+modoToque.toUpperCase();};
 const autoTiro=$('auto-tiro');
 autoTiro.onclick=()=>{limparControles();entrada.automatico=!entrada.automatico;app.dataset.auto=String(entrada.automatico);autoTiro.textContent=entrada.automatico?'AUTO: ON':'AUTO: OFF';autoTiro.setAttribute('aria-pressed',String(entrada.automatico));};
 const dedosTiro=new Set();
@@ -54,7 +59,7 @@ $('ativar-paisagem').onclick=()=>{tentativaInicial=true;sons.iniciar();tentarPai
 
 function moverManopla(x=0,y=0){manopla.style.setProperty('--dx',x+'px');manopla.style.setProperty('--dy',y+'px');}
 function limparControles(){
- const j=dedoJoystick,t=[...dedosTiro],m=mouseCapturado,d=dedoDireto;dedoJoystick=null;mouseCapturado=null;dedoDireto=null;dedosTiro.clear();entrada.limpar();moverManopla();tiroTouch.dataset.pressionado='false';
+ const j=dedoJoystick,t=[...dedosTiro],m=mouseCapturado,d=dedoDireto;dedoJoystick=null;mouseCapturado=null;dedoDireto=null;gestoRelativo.limpar();dedosTiro.clear();entrada.limpar();moverManopla();tiroTouch.dataset.pressionado='false';
  if(m!==null&&canvas.hasPointerCapture?.(m))canvas.releasePointerCapture(m);
  if(d!==null&&canvas.hasPointerCapture?.(d))canvas.releasePointerCapture(d);
  if(j!==null&&joystick.hasPointerCapture?.(j))joystick.releasePointerCapture(j);
@@ -83,7 +88,7 @@ async function alternarTela(){
 botaoTela.onclick=()=>{alternarTela().catch(()=>atualizarTela());};
 document.addEventListener('fullscreenchange',()=>{if(telaNativa())ampliado=false;limparControles();atualizarOrientacao();atualizarTela();});
 for(const m of [midiaMovel,midiaRetrato]){if(m.addEventListener)m.addEventListener('change',atualizarOrientacao);else m.addListener?.(atualizarOrientacao);}
-window.addEventListener('resize',atualizarOrientacao);
+window.addEventListener('resize',()=>{limparControles();atualizarOrientacao();});
 window.addEventListener('keydown',e=>{
  if(bloqueado)return;
  if(!$('top-scores').hidden){if(e.code==='Escape')$('top-scores').hidden=true;return;}
@@ -119,20 +124,27 @@ tiroTouch.addEventListener('pointerdown',e=>{
 for(const evento of ['pointerup','pointercancel','lostpointercapture'])tiroTouch.addEventListener(evento,e=>{
  if(!dedosTiro.delete(e.pointerId))return;entrada.soltarToque(e.pointerId);tiroTouch.dataset.pressionado=String(dedosTiro.size>0);
 });
-// Toque direto: captura um dedo para pilotar e mantém o disparo independente.
+// Toque relativo ou direto: um dedo para pilotar; disparo independente.
 function alvoDoToque(e,limitar=false){return pontoToque(e.clientX,e.clientY,canvas.getBoundingClientRect(),canvas.width,canvas.height,limitar);}
 canvas.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='touch'||modoToque!=='direto'||jogo.estado!=='jogando'||dedoDireto!==null)return;
- const alvo=alvoDoToque(e);if(!alvo)return;
- e.preventDefault();entrada.limparMouse();dedoDireto=e.pointerId;canvas.setPointerCapture(e.pointerId);entrada.moverToque(alvo);
+ if(e.pointerType!=='touch'||modoToque==='joystick'||bloqueado||jogo.estado!=='jogando'||dedoDireto!==null)return;
+ const r=canvas.getBoundingClientRect();
+ if(!pontoMouse(e.clientX,e.clientY,r,canvas.width,canvas.height))return;
+ e.preventDefault();entrada.limparMouse();dedoDireto=e.pointerId;canvas.setPointerCapture(e.pointerId);
+ if(modoToque==='relativo'){gestoRelativo.iniciar(e.clientX,e.clientY);entrada.moverToque(null);}
+ else entrada.moverToque(alvoDoToque(e));
 });
 canvas.addEventListener('pointermove',e=>{
  if(e.pointerId!==dedoDireto||jogo.estado!=='jogando')return;
- e.preventDefault();entrada.moverToque(alvoDoToque(e,true));
+ e.preventDefault();
+ if(modoToque==='relativo'){
+  const r=canvas.getBoundingClientRect(),escala=Math.min(r.width/canvas.width,r.height/canvas.height);
+  entrada.moverToque(gestoRelativo.mover(e.clientX,e.clientY,escala,sensibilidade,jogo.nave,canvas.width,canvas.height));
+ }else entrada.moverToque(alvoDoToque(e,true));
 });
 function soltarToqueDireto(e){
  if(e.pointerId!==dedoDireto)return;
- dedoDireto=null;entrada.moverToque(null);
+ dedoDireto=null;gestoRelativo.limpar();entrada.moverToque(null);
  if(canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);
 }
 for(const evento of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evento,soltarToqueDireto);
