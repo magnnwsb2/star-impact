@@ -1,5 +1,5 @@
-import { Entidade } from './Entidade.js';
-import { ARMAS } from './Armas.js';
+import { Entidade } from './Entidade.js?v=4.3.0';
+import { ARMAS } from './Armas.js?v=4.3.0';
 export class PowerUp extends Entidade {
   #duracao;
   constructor(x,y,tipo) {

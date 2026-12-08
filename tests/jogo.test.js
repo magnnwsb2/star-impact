@@ -1,19 +1,20 @@
-import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.2.1';
-import { SPRITE_NAVE } from '../js/SpriteNave.js';
-import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js';
-import { Ranking } from '../js/Ranking.js';
+import { MODELOS_INIMIGOS, SPRITES_INIMIGOS } from '../js/SpriteInimigos.js?v=4.3.0';
+import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.3.0';
+import { SPRITE_NAVE } from '../js/SpriteNave.js?v=4.3.0';
+import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.3.0';
+import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo } from '../js/Jogo.js?v=4.2.1';
-import { Entidade, Colisor } from '../js/Entidade.js';
-import { Nave } from '../js/Nave.js';
-import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.2.1';
-import { Projetil } from '../js/Projetil.js';
-import { PowerUp } from '../js/PowerUp.js';
+import { Jogo } from '../js/Jogo.js?v=4.3.0';
+import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
+import { Nave } from '../js/Nave.js?v=4.3.0';
+import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.3.0';
+import { Projetil } from '../js/Projetil.js?v=4.3.0';
+import { PowerUp } from '../js/PowerUp.js?v=4.3.0';
 test('herança, super e atributos privados com getters e setters',()=>{
   const n=new Nave(0,0),e=new Inimigo(0,0),p=new Projetil(0,0,1,0,20,'jogador');
   for(const o of [n,e,p,new PowerUp(0,0,'cura')])assert.ok(o instanceof Entidade);
-  n.vida=140;assert.equal(n.vida,100);e.vida=5;assert.equal(e.vida,5);p.dano=-1;assert.equal(p.dano,0);
+  n.vida=140;assert.equal(n.vida,100);e.vida=1;assert.equal(e.vida,1);p.dano=-1;assert.equal(p.dano,0);
 });
 test('três métodos estáticos',()=>{
   assert.equal(Colisor.verificar(new Entidade(0,0,10,10),new Entidade(8,8,5,5)),true);
@@ -36,7 +37,7 @@ test('cura, escudo e tiro triplo coletáveis',()=>{
 });
 test('projétil derrota inimigo e concede pontos uma única vez',()=>{
   const j=new Jogo();j.iniciar();j.atualizar(2.1);const e=new Inimigo(300,100);j.inimigos=[e];
-  j.projeteis=[new Projetil(300,100,0,0,20,'jogador'),new Projetil(300,100,0,0,20,'jogador')];
+  j.projeteis=[new Projetil(300,100,0,0,1,'jogador'),new Projetil(300,100,0,0,1,'jogador'),new Projetil(300,100,0,0,1,'jogador')];
   j.verificarColisoes();assert.equal(e.ativa,false);assert.equal(j.pontos,100);
 });
 test('inimigos simultâneos e chefe resistente',()=>{
@@ -69,11 +70,11 @@ test('movimentação limitada e disparo com recarga',()=>{
 test('laser equipado como arma principal atinge dois inimigos sem repetir dano',()=>{
   const j=new Jogo();j.iniciar();j.atualizar(2.1);
   const y=j.nave.y+10;
-  const a=new Inimigo(250,y,'tanque'),b=new InimigoEspecial(400,y,1);
+  const a=new Inimigo(250,y,'verde'),b=new InimigoEspecial(400,y,1);
   j.inimigos=[a,b];new PowerUp(0,0,'laser').aplicar(j.nave);j.projeteis=j.nave.atirar(j.largura);
   assert.ok(j.projeteis[0] instanceof Laser);assert.equal(j.nave.atirar(j.largura).length,0);
   j.verificarColisoes();assert.equal(a.ativa,false);const vida=b.vida;
-  assert.equal(vida,b.vidaMaxima-90);j.verificarColisoes();assert.equal(b.vida,vida);
+  assert.equal(vida,b.vidaMaxima-4.5);j.verificarColisoes();assert.equal(b.vida,vida);
   j.projeteis[0].atualizar(.3);assert.equal(j.projeteis[0].ativa,false);
 });
 test('míssil equipado acompanha inimigo e expira',()=>{
@@ -106,7 +107,7 @@ test('ranking ordena e limita a dez partidas',()=>{
   assert.equal(lista.length,10);assert.equal(lista[0].pontos,110);assert.equal(lista[9].pontos,20);
 });
 test('perseguidor acompanha a nave',()=>{
-  const j=new Jogo(),e=new Inimigo(700,50,'perseguidor',2);e.atualizar(.1,450,j.nave);
+  const j=new Jogo(),e=new Inimigo(700,50,'vermelho',2);e.atualizar(.1,450,j.nave);
   assert.ok(e.y>50);
 });
 
@@ -183,10 +184,10 @@ test('sprite desenha faíscas somente com vida crítica',()=>{
   assert.equal(cont,normal+2);
 });
 
-test('piranha mantém tamanho, vida e padrão de ataque do primeiro chefe',()=>{
+test('piranha maior mantém padrão de ataque do primeiro chefe',()=>{
   const b=new InimigoEspecial(800,100,1);
-  assert.equal(b.nome,'Piranha alienígena');assert.equal(b.largura,112);assert.equal(b.altura,86);
-  assert.equal(b.vida,320);b.recarga=0;const [p]=b.atirar();
+  assert.equal(b.nome,'Piranha alienígena');assert.equal(b.largura,128);assert.equal(b.altura,96);
+  assert.equal(b.vida,50);b.recarga=0;const [p]=b.atirar();
   assert.equal(p.dano,15);assert.equal(p.vy,0);assert.equal(b.recarga,1.6);
 });
 test('sprite da piranha tem quadros distintos e dimensões fixas',()=>{
@@ -200,9 +201,51 @@ test('sprite desenha somente dentro da área do chefe e reage a dano',()=>{
   const b=new InimigoEspecial(800,100,1),rects=[];
   const ctx={fillStyle:'',save(){},restore(){},translate(){},fillRect(x,y,w,h){rects.push({x,y,w,h,cor:this.fillStyle});}};
   b.desenhar(ctx);assert.ok(rects.length>100);
-  assert.ok(rects.every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=112&&r.y+r.h<=86));
+  assert.ok(rects.every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=128&&r.y+r.h<=96));
   assert.ok(rects.some(r=>r.cor==='#fff0ce'));
   rects.length=0;b.receberDano(20);b.desenhar(ctx);
-  assert.equal(b.vida,300);assert.ok(rects.some(r=>r.cor==='#ffe2d9'));
+  assert.equal(b.vida,30);assert.ok(rects.some(r=>r.cor==='#ffe2d9'));
   b.atualizar(.1,450);assert.equal(b.flashDano,0);
+});
+
+test('cinco tipos resistem exatamente à quantidade de tiros normais solicitada',()=>{
+  for(const [tipo,vida] of Object.entries({verde:2,azul:3,laranja:5,vermelho:7,dourado:10})){
+    const j=new Jogo();j.iniciar();const e=new Inimigo(300,100,tipo);
+    j.inimigos=[e];assert.equal(e.vida,vida);
+    for(let i=0;i<vida;i++){
+      j.nave.recarga=0;const [p]=j.nave.atirar();assert.equal(p.dano,1);
+      p.x=e.x;p.y=e.y+5;j.projeteis=[p];j.verificarColisoes();
+      assert.equal(e.ativa,i<vida-1);
+    }
+  }
+});
+test('cinco sprites diferentes e dimensões coerentes com a colisão',()=>{
+  const formas=new Set();
+  for(const tipo of Object.keys(MODELOS_INIMIGOS)){
+    const e=new Inimigo(0,0,tipo),m=SPRITES_INIMIGOS[tipo];
+    assert.equal(m.length*2,e.altura);assert.ok(m.every(l=>l.length*2===e.largura));
+    formas.add(m.join(''));assert.ok(m.some(l=>l.includes('B')));
+    e.desenhar({save(){},restore(){},translate(){},fillRect(){}});
+  }
+  assert.equal(formas.size,5);
+});
+test('mini boss aparece aos oito segundos e não bloqueia ondas comuns',()=>{
+  const j=new Jogo();j.iniciar();j.atualizar(2);j.nave.escudo=100;
+  for(let i=0;i<159;i++)j.atualizar(.05);
+  assert.equal(j.inimigos.filter(e=>e.miniBoss).length,0);
+  j.atualizar(.1);assert.equal(j.inimigos.filter(e=>e.miniBoss).length,1);
+  assert.ok(j.inimigos.some(e=>!e.miniBoss));const n=j.totalInimigos;
+  for(let i=0;i<40;i++)j.atualizar(.05);
+  assert.ok(j.totalInimigos>n);assert.equal(j.inimigos.filter(e=>e.miniBoss).length,1);
+});
+test('mini boss patrulha quatro direções e alterna armas',()=>{
+ const n=new Nave(80,100),e=new Inimigo(740,160,'dourado',2);
+ const dx=new Set(),dy=new Set();
+ for(let i=0;i<300;i++){const x=e.x,y=e.y;e.atualizar(.05,450,n,900);dx.add(Math.sign(e.x-x));dy.add(Math.sign(e.y-y));}
+ assert.ok(dx.has(-1)&&dx.has(1)&&dy.has(-1)&&dy.has(1));
+ e.recarga=0;assert.equal(e.atirar(n).length,3);e.recarga=0;const [p]=e.atirar(n);assert.equal(p.dano,18);assert.ok(p.vy!==0);
+});
+test('chefes possuem 50 a 85 unidades e mini boss reinicia na fase seguinte',()=>{
+ for(let i=1;i<=8;i++)assert.equal(new InimigoEspecial(800,100,i).vida,50+5*(i-1));
+ const j=new Jogo();j.iniciar();j.miniBossSpawnado=true;j.avancarFase();assert.equal(j.miniBossSpawnado,false);
 });

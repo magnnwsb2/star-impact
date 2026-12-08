@@ -1,55 +1,63 @@
-import { Entidade, Colisor } from './Entidade.js';
-import { Projetil } from './Projetil.js';
-import { CHEFES } from './Fases.js?v=4.2.1';
-import { desenharPiranha } from './SpritePiranha.js?v=4.2.1';
+import { Entidade, Colisor } from './Entidade.js?v=4.3.0';
+import { Projetil } from './Projetil.js?v=4.3.0';
+import { CHEFES } from './Fases.js?v=4.3.0';
+import { desenharPiranha } from './SpritePiranha.js?v=4.3.0';
+import { MODELOS_INIMIGOS, desenharInimigoComum } from './SpriteInimigos.js?v=4.3.0';
 export class Inimigo extends Entidade {
-  #vida;
-  constructor(x, y, tipo = 'comum', fase = 1) {
-    super(x, y, tipo === 'tanque' ? 54 : 40, tipo === 'tanque' ? 38 : 28);
-    this.tipo=tipo;this.vidaMaxima=tipo==='tanque'?60:tipo==='polvo'?40:20;
-    this.vida=this.vidaMaxima;
-    this.velocidade=(tipo==='tanque'?64:tipo==='rapido'?150:105)+fase*12;
-    this.dano=tipo==='tanque'?25:15;
-    this.pontos=tipo==='tanque'?250:tipo==='polvo'?180:100;
-    this.tempo=0;this.recarga=1.4+Math.random()*1.8;
-    this.cor=tipo==='tanque'?'#d98cff':tipo==='rapido'?'#ffb357':tipo==='polvo'?'#c88dff':tipo==='inseto'?'#8ee586':tipo==='perseguidor'?'#6ad9fa':'#f96b88';
-  }
-  get vida() { return this.#vida; }
-  set vida(valor) { this.#vida=Math.max(0,Math.min(this.vidaMaxima,valor)); }
-  receberDano(dano) { this.vida -= dano; if(this.vida===0)this.ativa=false; }
-  atualizar(dt, altura, nave) {
-    this.tempo+=dt;this.recarga-=dt;
-    this.x-=this.velocidade*dt;
-    if(this.tipo==='perseguidor'&&nave)this.y=Colisor.limitar(this.y+Colisor.limitar(nave.y-this.y,-85,85)*dt,0,altura-this.altura);
-    if(this.tipo==='rapido'||this.tipo==='inseto'||this.tipo==='polvo')this.y=Colisor.limitar(this.y+Math.sin(this.tempo*5)*65*dt,0,altura-this.altura);
-  }
-  atirar() {
-    if(this.recarga>0)return [];
-    this.recarga=2.3+Math.random()*1.5;
-    return [new Projetil(this.x-12,this.y+this.altura/2,-240,0,10,'inimigo')];
-  }
-  desenhar(ctx) {
-    ctx.save();ctx.translate(this.x,this.y);
-    const w=this.largura,h=this.altura;
-    ctx.fillStyle='#523252';ctx.fillRect(w*.18,0,w*.64,h);
-    ctx.fillStyle=this.cor;ctx.fillRect(w*.1,h*.2,w*.8,h*.6);ctx.fillRect(0,h*.38,w,h*.24);
-    ctx.fillStyle='#231c36';ctx.fillRect(w*.16,h*.4,w*.28,h*.2);
-    ctx.fillStyle='#ffe0a8';ctx.fillRect(w*.2,h*.43,w*.13,h*.13);
-    ctx.fillStyle='#c6d6ea';ctx.fillRect(w*.7,h*.28,w*.15,h*.44);
-    if(this.tipo==='inseto'||this.tipo==='polvo'){
-      ctx.fillStyle=this.cor;
-      for(let i=0;i<4;i++){const xx=w*.3+i*6;ctx.fillRect(xx,0,3,7);ctx.fillRect(xx,h-5,3,8);}
-    }
-    if(this.vidaMaxima>20){ctx.fillStyle='#371c36';ctx.fillRect(0,-6,w,3);ctx.fillStyle='#ff8ac2';ctx.fillRect(0,-6,w*this.vida/this.vidaMaxima,3);}
-    ctx.restore();
-  }
+ #vida;
+ constructor(x,y,tipo='verde',fase=1){
+   const cfg=MODELOS_INIMIGOS[tipo]||MODELOS_INIMIGOS.verde;
+   super(x,y,cfg.w*2,cfg.h*2);
+   this.tipo=Object.hasOwn(MODELOS_INIMIGOS,tipo)?tipo:'verde';this.fase=fase;
+   this.vidaMaxima=cfg.vida;this.vida=cfg.vida;this.velocidade=cfg.vel+fase*2;
+   this.dano=cfg.dano;this.pontos=cfg.pontos;this.cor=cfg.cor;
+   this.tempo=0;this.recarga=1.4+Math.random()*1.8;this.flashDano=0;
+   this.miniBoss=this.tipo==='dourado';this.direcaoX=-1;this.direcaoY=1;this.rajada=0;
+ }
+ get vida(){return this.#vida;}
+ set vida(valor){this.#vida=Math.max(0,Math.min(this.vidaMaxima,valor));}
+ receberDano(dano){this.vida-=dano;if(dano>0)this.flashDano=.09;if(this.vida===0)this.ativa=false;}
+ atualizar(dt,altura,nave,largura=900){
+   this.tempo+=dt;this.recarga-=dt;this.flashDano=Math.max(0,this.flashDano-dt);
+   const margem=[2,3,5,7,8].includes(this.fase)?120:12;
+   if(this.miniBoss){
+     const minX=largura*.56,maxX=largura-this.largura-25;
+     this.x+=this.direcaoX*this.velocidade*dt;
+     if(this.x<=minX){this.x=minX;this.direcaoX=1;}
+     else if(this.x>=maxX&&this.direcaoX>0){this.x=maxX;this.direcaoX=-1;}
+     this.y+=this.direcaoY*this.velocidade*.85*dt;
+     if(this.y<=margem){this.y=margem;this.direcaoY=1;}
+     if(this.y+this.altura>=altura-margem){this.y=altura-margem-this.altura;this.direcaoY=-1;}
+   }else{
+     this.x-=this.velocidade*dt;
+     if(this.tipo==='azul')this.y+=Math.sin(this.tempo*4)*45*dt;
+     if(this.tipo==='vermelho'&&nave)this.y+=Colisor.limitar(nave.y-this.y,-75,75)*dt;
+     this.y=Colisor.limitar(this.y,margem,altura-margem-this.altura);
+   }
+ }
+ atirar(nave){
+   if(this.recarga>0)return [];
+   const x=this.x-12,y=this.y+this.altura/2;
+   if(this.miniBoss){
+     this.recarga=1.45;this.rajada++;
+     if(this.rajada%2===0){
+       const dy=nave?Colisor.limitar((nave.y+nave.altura/2-y)*.65,-155,155):0;
+       const p=new Projetil(x,y,-300,dy,18,'inimigo');p.cor='#ffd36a';p.largura=18;p.altura=7;return [p];
+     }
+     return [-100,0,100].map(v=>new Projetil(x,y,-250,v,10,'inimigo'));
+   }
+   this.recarga=2.3+Math.random()*1.5;
+   if(this.tipo==='vermelho')return [-55,55].map(v=>new Projetil(x,y,-250,v,10,'inimigo'));
+   return [new Projetil(x,y,-240,0,10,'inimigo')];
+ }
+ desenhar(ctx){desenharInimigoComum(ctx,this);}
 }
 export class InimigoEspecial extends Inimigo {
   constructor(x,y,fase) {
-    super(x,y,'tanque',fase);
+    super(x,y,'laranja',fase);
     this.dados=CHEFES[fase-1];this.nome=this.dados.nome;
-    this.largura=fase===8?140:fase===5?140:112;
-    this.altura=fase===8?100:86;
+    this.largura=fase===1?128:fase===8||fase===5?140:112;
+    this.altura=fase===1?96:fase===8?100:86;
     this.vidaMaxima=this.dados.vida;this.vida=this.vidaMaxima;
     this.dano=35;this.pontos=1000+fase*100;this.cor=this.dados.cor;
     this.fase=fase;this.amplitude=this.dados.amplitude;this.rajada=0;this.flashDano=0;
@@ -62,7 +70,7 @@ export class InimigoEspecial extends Inimigo {
   }
   receberDano(dano){
     // A nave-mãe tem um escudo intermitente; o laser e o míssil o atravessam.
-    if(this.fase===6&&Math.floor(this.tempo)%4<2&&dano<90)dano=Math.max(1,Math.ceil(dano/3));
+    if(this.fase===6&&Math.floor(this.tempo)%4<2&&dano<4.5)dano=Math.max(.25,dano/3);
     super.receberDano(dano);
     if(dano>0)this.flashDano=.09;
   }

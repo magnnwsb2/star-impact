@@ -1,9 +1,9 @@
-import { Nave } from './Nave.js';
-import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.2.1';
-import { PowerUp } from './PowerUp.js';
-import { Colisor } from './Entidade.js';
-import { terreno } from './Terreno.js';
-export { FASES } from './Fases.js?v=4.2.1';
+import { Nave } from './Nave.js?v=4.3.0';
+import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.3.0';
+import { PowerUp } from './PowerUp.js?v=4.3.0';
+import { Colisor } from './Entidade.js?v=4.3.0';
+import { terreno } from './Terreno.js?v=4.3.0';
+export { FASES } from './Fases.js?v=4.3.0';
 export class Jogo {
   constructor(largura=900,altura=450) {
     this.largura=largura;this.altura=altura;this.recorde=0;
@@ -13,7 +13,7 @@ export class Jogo {
     this.nave=new Nave(80,this.altura/2-15);
     this.inimigos=[];this.projeteis=[];this.poderes=[];this.particulas=[];
     this.fase=1;this.pontos=0;this.recordeInicial=this.recorde;this.fasesSuperadas=0;this.itensColetados=0;this.inimigosDerrotados=0;this.tempo=0;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
-    this.chefe=null;this.estado='intro_fase';this.tempoIntro=2;this.totalInimigos=0;this.totalPoderes=0;
+    this.chefe=null;this.miniBossSpawnado=false;this.estado='intro_fase';this.tempoIntro=2;this.totalInimigos=0;this.totalPoderes=0;
   }
   alternarPausa(){
     if(['jogando','intro_fase','saida_fase'].includes(this.estado)){this.estadoAnterior=this.estado;this.estado='pausa';}
@@ -31,7 +31,7 @@ export class Jogo {
     if(this.fase===8&&this.pontos<=this.recordeInicial){this.estado='vitoria';this.recorde=Math.max(this.recorde,this.pontos);return;}
     if(this.fase===9){this.estado='vitoria';this.recorde=Math.max(this.recorde,this.pontos);return;}
     this.fase++;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
-    this.inimigos=[];this.projeteis=[];this.poderes=[];this.chefe=null;
+    this.inimigos=[];this.projeteis=[];this.poderes=[];this.chefe=null;this.miniBossSpawnado=false;
     this.nave.vida+=15;
     this.estado='intro_fase';this.tempoIntro=2;this.particulas=[];
     this.nave.x=80;this.nave.y=this.altura/2-this.nave.altura/2;
@@ -67,10 +67,15 @@ export class Jogo {
     // Grupos de inimigos chegam durante a fase; depois surge o chefe.
     if(this.tempoFase<16 && this.tempoFase>=this.proximoInimigo){
       this.proximoInimigo+=Math.max(0.85,1.65-this.fase*.18);
-      const tipo=(this.fase===1?['comum','rapido','tanque']:['comum','perseguidor','tanque','polvo','inseto','rapido'])[this.totalInimigos%(this.fase===1?3:6)];this.totalInimigos++;
+      const tabela=this.fase<=2?['verde','azul','verde','laranja','vermelho','verde']:this.fase<=4?['verde','azul','laranja','vermelho']:['azul','laranja','vermelho','verde','vermelho'];
+      const tipo=tabela[this.totalInimigos%tabela.length];this.totalInimigos++;
       const y=this.fase===1?28+Math.random()*(this.altura-90):115+Math.random()*Math.max(1,this.altura-270);
       this.inimigos.push(new Inimigo(this.largura-1,y,tipo,this.fase));
-      if(this.totalInimigos%3===0)this.inimigos.push(new Inimigo(this.largura-1,Math.max(this.fase===1?8:115,y-100),'comum',this.fase));
+      if(this.totalInimigos%3===0)this.inimigos.push(new Inimigo(this.largura-1,Math.max(this.fase===1?8:115,y-100),'verde',this.fase));
+    }
+    if(this.tempoFase>=8&&!this.miniBossSpawnado){
+      this.miniBossSpawnado=true;
+      this.inimigos.push(new Inimigo(this.largura-1,this.altura/2-28,'dourado',this.fase));
     }
     if(this.tempoFase>=16 && !this.chefe){
       this.chefe=new InimigoEspecial(this.largura-1,this.altura/2-43,this.fase);
@@ -137,7 +142,7 @@ export class Jogo {
     for(const e of this.inimigos){
       if(e.ativa&&Colisor.verificar(e,this.nave)){
         this.nave.receberDano(e.dano);
-        if(e!==this.chefe){e.ativa=false;this.explosao(e.x,e.y,e.cor);}
+        if(e!==this.chefe&&!e.miniBoss){e.ativa=false;this.explosao(e.x,e.y,e.cor);}
       }
     }
     for(const p of this.poderes)if(p.ativa&&Colisor.verificar(p,this.nave)){p.aplicar(this.nave);this.pontos+=50;this.itensColetados++;}

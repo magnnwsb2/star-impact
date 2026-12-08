@@ -1,8 +1,8 @@
-import { Projetil } from './Projetil.js';
+import { Projetil } from './Projetil.js?v=4.3.0';
 // O laser atravessa os inimigos, mas acerta cada um somente uma vez.
 export class Laser extends Projetil {
   constructor(x,y,largura) {
-    super(x,y-5,0,0,90,'jogador');
+    super(x,y-5,0,0,4.5,'jogador');
     this.largura=Math.max(1,largura-x);this.altura=10;
     this.duracao=0.24;this.atingidos=new Set();this.perfurante=true;
   }
@@ -16,7 +16,7 @@ export class Laser extends Projetil {
 // O míssil corrige a trajetória em direção ao inimigo à frente.
 export class Missil extends Projetil {
   constructor(x,y){
-    super(x,y,330,0,110,'jogador');this.largura=22;this.altura=10;
+    super(x,y,330,0,5.5,'jogador');this.largura=22;this.altura=10;
   }
   atualizar(dt,inimigos=[]){
     let alvo=null,menor=Infinity;
@@ -51,7 +51,7 @@ export const ARMAS={
 };
 export class Plasma extends Projetil {
   constructor(x,y){
-    super(x,y-7,380,0,45,'jogador');this.largura=20;this.altura=14;
+    super(x,y-7,380,0,2.25,'jogador');this.largura=20;this.altura=14;
   }
   desenhar(ctx){
     ctx.save();ctx.translate(this.x,this.y);

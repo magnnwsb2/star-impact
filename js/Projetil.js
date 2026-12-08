@@ -1,4 +1,4 @@
-import { Entidade } from './Entidade.js';
+import { Entidade } from './Entidade.js?v=4.3.0';
 export class Projetil extends Entidade {
   #dano;
   constructor(x, y, vx, vy, dano, origem) {

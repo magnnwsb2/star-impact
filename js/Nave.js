@@ -1,7 +1,7 @@
-import { Entidade, Colisor } from './Entidade.js';
-import { Projetil } from './Projetil.js';
-import { Laser, Missil, Plasma, ARMAS } from './Armas.js';
-import { desenharSpriteNave } from './SpriteNave.js';
+import { Entidade, Colisor } from './Entidade.js?v=4.3.0';
+import { Projetil } from './Projetil.js?v=4.3.0';
+import { Laser, Missil, Plasma, ARMAS } from './Armas.js?v=4.3.0';
+import { desenharSpriteNave } from './SpriteNave.js?v=4.3.0';
 export class Nave extends Entidade {
   #vida = 100;
   constructor(x, y) {
@@ -50,7 +50,7 @@ export class Nave extends Entidade {
     if(tipo==='plasma')return [new Plasma(x,y)];
     const angulos=tipo==='triplo'?[-95,0,95]:[0];
     return angulos.map(vy=>{
-      const p=new Projetil(x,y-2,tipo==='rapida'?590:490,vy,tipo==='rapida'?15:20,'jogador');
+      const p=new Projetil(x,y-2,tipo==='rapida'?590:490,vy,tipo==='rapida'?.75:1,'jogador');
       if(tipo==='rapida')p.cor=ARMAS.rapida.cor;
       if(tipo==='triplo')p.cor=ARMAS.triplo.cor;
       return p;

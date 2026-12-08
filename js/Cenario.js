@@ -1,4 +1,4 @@
-import { terreno } from './Terreno.js';
+import { terreno } from './Terreno.js?v=4.3.0';
 // Cenários em pixel art, desenhados sem imagens externas.
 const CORES=[
  ['#080d29','#252554','#52417e','#6f7eb7'],

@@ -1,7 +1,7 @@
-import { Jogo, FASES } from './Jogo.js?v=4.2.1';
-import { Cenario } from './Cenario.js';
-import { Ranking } from './Ranking.js';
-import { ARMAS } from './Armas.js';
+import { Jogo, FASES } from './Jogo.js?v=4.3.0';
+import { Cenario } from './Cenario.js?v=4.3.0';
+import { Ranking } from './Ranking.js?v=4.3.0';
+import { ARMAS } from './Armas.js?v=4.3.0';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const jogo=new Jogo(canvas.width,canvas.height);
@@ -42,7 +42,7 @@ function atualizarInterface(){
   const coracoes=$('coracoes');const marca=Array.from({length:jogo.nave.vidaMaxima/20},(_,i)=>Math.max(0,Math.min(1,(jogo.nave.vida-i*20)/20)));
   const assinatura=marca.join(',');if(coracoes.dataset.vida!==assinatura){coracoes.dataset.vida=assinatura;coracoes.replaceChildren();for(const v of marca){const s=document.createElement('span');s.className='coracao';s.style.setProperty('--preenchimento',v*100+'%');s.textContent='♥';coracoes.appendChild(s);}}
   $('fase').textContent=jogo.fase===9?'BÔNUS':jogo.fase+'/8';$('pontos').textContent=jogo.pontos;$('recorde').textContent=jogo.recorde;
-  $('status').textContent=FASES[jogo.fase-1]+(jogo.chefe?' • '+jogo.chefe.nome:'')+(jogo.nave.escudo>0?' • ESCUDO':'')+(jogo.estado==='saida_fase'?' • FASE CONCLUÍDA':'');
+  $('status').textContent=FASES[jogo.fase-1]+(jogo.chefe?' • '+jogo.chefe.nome:jogo.inimigos.some(e=>e.miniBoss&&e.ativa)?' • MINI BOSS DOURADO':'')+(jogo.nave.escudo>0?' • ESCUDO':'')+(jogo.estado==='saida_fase'?' • FASE CONCLUÍDA':'');
   if(jogo.recorde>recordeSalvo){recordeSalvo=jogo.recorde;try{localStorage.setItem('star-impact-recorde',String(recordeSalvo));}catch{}}
   if(estadoAnterior===jogo.estado)return;
   estadoAnterior=jogo.estado;

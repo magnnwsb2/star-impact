@@ -77,7 +77,9 @@ export function desenharPiranha(ctx,chefe){
       while(fim<56&&matriz[y][fim]===c)fim++;
       if(c!=='.'){
         ctx.fillStyle=chefe.flashDano>0&&c!=='O'&&c!=='P'?'#ffe2d9':PALETA_PIRANHA[c];
-        ctx.fillRect(x*2,y*2,(fim-x)*2,2);
+        const x0=Math.round(x*chefe.largura/56),x1=Math.round(fim*chefe.largura/56);
+        const y0=Math.round(y*chefe.altura/43),y1=Math.round((y+1)*chefe.altura/43);
+        ctx.fillRect(x0,y0,x1-x0,y1-y0);
       }
       x=fim;
     }

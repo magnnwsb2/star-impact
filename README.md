@@ -43,3 +43,6 @@ Execute `python -m http.server 8000` na pasta do projeto e abra http://localhost
 ## Tecnologias
 
 HTML, CSS, JavaScript, Canvas API e armazenamento local. Referência de jogabilidade: [Space-Impact-Web](https://github.com/sidsinr/Space-Impact-Web). Desenhos e implementação próprios.
+
+## Inimigos (v4.3.0)
+Verde: 2 unidades; azul: 3; laranja: 5; vermelho: 7; mini boss dourado: 10. Cada tiro normal causa 1 unidade de dano. Os upgrades preservam a proporção de dano anterior (rápida 0,75; laser 4,5; míssil 5,5; tripla 1 por projétil; plasma 2,25). A vida do jogador permanece em HP. O mini boss chega aos 8 segundos junto das ondas, patrulha em quatro direções e alterna rajada tripla e tiro pesado direcionado. Chefes finais têm 50 a 85 unidades. A Piranha mede 128 x 96.
