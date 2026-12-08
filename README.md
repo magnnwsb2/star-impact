@@ -46,3 +46,6 @@ HTML, CSS, JavaScript, Canvas API e armazenamento local. Referência de jogabili
 
 ## Inimigos (v4.3.0)
 Verde: 2 unidades; azul: 3; laranja: 5; vermelho: 7; mini boss dourado: 10. Cada tiro normal causa 1 unidade de dano. Os upgrades preservam a proporção de dano anterior (rápida 0,75; laser 4,5; míssil 5,5; tripla 1 por projétil; plasma 2,25). A vida do jogador permanece em HP. O mini boss chega aos 8 segundos junto das ondas, patrulha em quatro direções e alterna rajada tripla e tiro pesado direcionado. Chefes finais têm 50 a 85 unidades. A Piranha mede 128 x 96.
+
+## Chefes e especiais (v4.7.0)
+Designs aprovados: Escorpião A, Couraçado B, Medusa Astral B, Serpente B, Nave-mãe A com cores B, Kraken A, Medusa Biomecânica A. Sprites em matrizes 72 x 54, com animação e indicação de dano. O especial usa uma grade sorteada uma vez e aviso animado, com espaços livres de pelo menos 1,5 largura da nave. A Piranha derrotada cai em um prato durante a celebração. Tempos das ondas, vida e dano permanecem iguais.

@@ -1,15 +1,17 @@
-import { gradeLaser, pontosFogos, FRASE_FOGOS, desenharFogos, desenharGradeLaser } from '../js/EfeitosFase.js?v=4.5.0';
+import { DESIGN_CHEFES, quadroChefe } from '../js/SpritesChefes.js?v=4.7.0';
+import { desenharDerrotaPiranha } from '../js/SpritePiranha.js?v=4.7.0';
+import { gradeLaser, pontosFogos, FRASE_FOGOS, desenharFogos, desenharGradeLaser } from '../js/EfeitosFase.js?v=4.7.0';
 import { MODELOS_INIMIGOS, SPRITES_INIMIGOS } from '../js/SpriteInimigos.js?v=4.4.0';
-import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.3.0';
+import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.7.0';
 import { SPRITE_NAVE } from '../js/SpriteNave.js?v=4.6.0';
 import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.6.0';
 import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo, ONDAS } from '../js/Jogo.js?v=4.6.0';
+import { Jogo, ONDAS } from '../js/Jogo.js?v=4.7.0';
 import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
 import { Nave } from '../js/Nave.js?v=4.6.0';
-import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.6.0';
+import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.7.0';
 import { Projetil } from '../js/Projetil.js?v=4.6.0';
 import { PowerUp } from '../js/PowerUp.js?v=4.6.0';
 test('herança, super e atributos privados com getters e setters',()=>{
@@ -310,21 +312,25 @@ test('especial de 10 por cento obrigatório uma vez, inclusive com golpe fatal',
  b.atualizarEspecial(.9);assert.equal(b.especial,null);assert.ok(b.vulneravel);
  b.receberDano(99);assert.equal(b.ativa,false);
 });
-test('grade tem quadrados com espaço para duas naves e corredor central',()=>{
- const feixes=gradeLaser(900,450);assert.equal(feixes.length,7);
- for(const x of [25,175,325,475]){
-  const a=new Nave(x,195),b=new Nave(x+48,195);
-  assert.ok(!feixes.some(r=>Colisor.verificar(a,r)||Colisor.verificar(b,r)));
+test('grade aleatória mantém espaços de pelo menos 1,5 nave',()=>{
+ const n=new Nave(0,0);
+ const a=gradeLaser(900,450,n,()=>.5);
+ let i=0;const b=gradeLaser(900,450,n,()=>((i++*37)%97)/97);
+ assert.ok(JSON.stringify(a)!==JSON.stringify(b));
+ for(const grade of [a,b]){
+   const vert=grade.filter(r=>r.largura===12),hor=grade.filter(r=>r.altura===12);
+   for(const [lista,chave,total] of [[vert,'x',900],[hor,'y',450]]){let fim=0;for(const r of lista){assert.ok(r[chave]-fim>=72);fim=r[chave]+12;}assert.ok(total-fim>=72);}
+   const seguro=new Nave(10,10);assert.ok(!grade.some(r=>Colisor.verificar(seguro,r)));
  }
- assert.ok(feixes.some(r=>Colisor.verificar(new Nave(145,195),r)));
 });
-test('aviso não causa dano, laser causa dano uma vez, quadrado seguro protege',()=>{
+test('aviso não causa dano, grade é estável e laser causa dano uma vez',()=>{
  const j=new Jogo();j.iniciar();j.atualizar(2);j.chefe=new InimigoEspecial(720,160,1);j.chefe.receberDano(1000);
- j.nave.x=145;j.nave.y=195;j.atualizar(.5);assert.equal(j.nave.vida,100);
- j.atualizar(1);assert.equal(j.chefe.especial,'laser');assert.equal(j.nave.vida,70);
+ const grade=gradeLaser(900,450,j.nave,()=>.5);j.chefe.gradeEspecial=grade;
+ j.nave.x=grade[0].x;j.nave.y=195;j.atualizar(.5);assert.equal(j.nave.vida,100);
+ j.atualizar(1);assert.equal(j.chefe.especial,'laser');assert.equal(j.nave.vida,70);assert.ok(j.chefe.gradeEspecial===grade);
  j.atualizar(.5);assert.equal(j.nave.vida,70);j.atualizar(.4);assert.equal(j.chefe.especial,null);
  const k=new Jogo();k.iniciar();k.atualizar(2);k.chefe=new InimigoEspecial(720,160,1);k.chefe.receberDano(1000);
- k.nave.x=25;k.nave.y=195;k.atualizar(1.5);assert.equal(k.nave.vida,100);
+ k.nave.x=10;k.nave.y=10;k.atualizar(1.5);assert.equal(k.nave.vida,100);
 });
 test('celebração permanece tempo suficiente e forma frase com partículas',()=>{
  const j=new Jogo();j.iniciar();j.atualizar(2);j.nave.x=890;j.concluirFase();j.atualizar(1);assert.equal(j.estado,'saida_fase');
@@ -356,4 +362,29 @@ test('projéteis novos preservam dimensões e dano e usam cores distintas',()=>{
  }
  const p=new Projetil(100,100,-240,0,10,'inimigo');rects.length=0;p.desenhar(ctx);
  assert.ok(rects.some(r=>r.cor==='#ff6277'));assert.equal(p.dano,10);
+});
+
+test('sete desenhos aprovados têm matrizes únicas, animadas e paletas detalhadas',()=>{
+ const formas=new Set();
+ for(let fase=2;fase<=8;fase++){
+  assert.ok(DESIGN_CHEFES[fase]);
+  const a=quadroChefe(fase,0),b=quadroChefe(fase,.25);
+  assert.equal(a.length,54);assert.ok(a.every(l=>l.length===72));
+  assert.ok(new Set(a.flat()).size>=7);formas.add(JSON.stringify(a));
+  const e=new InimigoEspecial(700,150,fase),rects=[];
+  e.desenhar({save(){},restore(){},translate(){},strokeRect(){},fillRect(x,y,w,h){rects.push({x,y,w,h});}});
+  assert.ok(rects.length>90);assert.ok(rects.every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=e.largura&&r.y+r.h<=e.altura));
+ }
+ assert.equal(formas.size,7);
+});
+test('aviso animado não altera as coordenadas sorteadas',()=>{
+ const grade=gradeLaser(900,450,undefined,()=>.5),antes=JSON.stringify(grade),a=[],b=[];
+ const ctx=arr=>({save(){},restore(){},fillRect(...r){arr.push(r);}});
+ desenharGradeLaser(ctx(a),900,450,'aviso',grade,1.4);desenharGradeLaser(ctx(b),900,450,'aviso',grade,.1);
+ assert.ok(JSON.stringify(a)!==JSON.stringify(b));assert.equal(JSON.stringify(grade),antes);
+});
+test('piranha derrotada aparece no prato sem alterar o estado do chefe',()=>{
+ const e=new InimigoEspecial(700,150,1),r=[];
+ e.ativa=false;e.vida=0;const ctx={save(){},restore(){},translate(){},fillStyle:'',fillRect(x,y,w,h){r.push(this.fillStyle);}};
+ desenharDerrotaPiranha(ctx,e,1.8,900,450);assert.ok(r.includes('#f1f7e8'));assert.ok(r.includes('#351a38'));assert.equal(e.x,700);assert.equal(e.vida,0);
 });

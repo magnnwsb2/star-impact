@@ -1,7 +1,8 @@
 import { Entidade, Colisor } from './Entidade.js?v=4.3.0';
 import { Projetil } from './Projetil.js?v=4.6.0';
 import { CHEFES } from './Fases.js?v=4.3.0';
-import { desenharPiranha } from './SpritePiranha.js?v=4.3.0';
+import { desenharChefe } from './SpritesChefes.js?v=4.7.0';
+import { desenharPiranha } from './SpritePiranha.js?v=4.7.0';
 import { MODELOS_INIMIGOS, desenharInimigoComum } from './SpriteInimigos.js?v=4.4.0';
 export class Inimigo extends Entidade {
  #vida;
@@ -109,7 +110,7 @@ export class InimigoEspecial extends Inimigo {
     this.vidaMaxima=this.dados.vida;this.vida=this.vidaMaxima;
     this.dano=35;this.pontos=1000+fase*100;this.cor=this.dados.cor;
     this.fase=fase;this.amplitude=this.dados.amplitude;this.rajada=0;this.flashDano=0;
-    this.especial=null;this.especialUsado=false;this.tempoEspecial=0;this.especialAtingiu=false;
+    this.especial=null;this.especialUsado=false;this.tempoEspecial=0;this.especialAtingiu=false;this.gradeEspecial=null;
   }
   get nivelAtaque(){return this.vida<=this.vidaMaxima*.5?3:this.vida<=this.vidaMaxima*.75?2:1;}
   get vulneravel(){return super.vulneravel&&!this.especial;}
@@ -161,27 +162,6 @@ export class InimigoEspecial extends Inimigo {
   }
   desenhar(ctx) {
     if(this.dados.forma==='piranha'){desenharPiranha(ctx,this);return;}
-    const w=this.largura,h=this.altura,forma=this.dados.forma;
-    ctx.save();ctx.translate(this.x,this.y);
-    const bloco=(x,y,a,b,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,a,b);};
-    const brilho='#f9e4ff',sombra='#30243f',cor=this.cor;
-    if(forma==='serpente'){
-      for(let i=0;i<6;i++){const y=h/2-17+Math.sin(this.tempo*5+i*.9)*16;bloco(i*w/6,y,w/6+2,34,sombra);bloco(i*w/6+3,y+3,w/6-3,28,cor);bloco(i*w/6+5,y+6,6,6,brilho);}
-    }else if(['polvo','hibrido','final'].includes(forma)){
-      bloco(w*.24,5,w*.57,h*.55,sombra);bloco(w*.2,12,w*.64,h*.42,cor);
-      for(let i=0;i<5;i++){const x=w*.25+i*w*.13,dy=8+Math.sin(this.tempo*6+i)*5;bloco(x,h*.5,w*.08,h*.25+dy,cor);bloco(x-6,h*.7+dy,w*.1,6,cor);}
-      if(forma!=='polvo'){bloco(w*.3,5,w*.4,8,'#a7c0d3');bloco(w*.65,h*.25,w*.18,16,'#a7c0d3');}
-    }else if(forma==='inseto'){
-      bloco(w*.18,h*.25,w*.65,h*.5,cor);
-      for(let i=0;i<4;i++){const x=w*.25+i*w*.15;bloco(x,4,8,h-8,cor);}
-      bloco(0,h*.18,22,15,cor);bloco(0,h*.67,22,15,cor);bloco(w*.79,0,18,h*.3,cor);
-    }else{
-      bloco(w*.12,h*.2,w*.8,h*.6,sombra);bloco(w*.15,h*.25,w*.75,h*.5,cor);bloco(0,h*.4,w,h*.2,cor);
-      if(forma!=='nave'){bloco(w*.18,4,w*.62,16,'#a7c0d3');bloco(w*.18,h-20,w*.62,16,'#a7c0d3');}
-      if(forma==='mae'){bloco(w*.4,0,w*.5,h,cor);bloco(w*.48,8,w*.3,h-16,sombra);}
-    }
-    bloco(w*.12,h*.4,18,12,sombra);bloco(w*.12+3,h*.4+3,9,6,brilho);
-    if(this.fase===6&&Math.floor(this.tempo)%4<2){ctx.strokeStyle='#8cf7ff';ctx.lineWidth=2;ctx.strokeRect(0,0,w,h);}
-    ctx.restore();
+    desenharChefe(ctx,this);
   }
 }

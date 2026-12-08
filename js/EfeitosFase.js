@@ -1,23 +1,41 @@
-// A mesma grade é utilizada no desenho e na colisão do ataque especial.
-export function gradeLaser(largura,altura){
-  const feixes=[],esp=12;
-  const colunas=Math.max(1,Math.floor(largura/150)),linhas=Math.max(1,Math.floor(altura/150));
-  for(let i=1;i<colunas;i++)feixes.push({x:Math.round(i*largura/colunas)-esp/2,y:0,largura:esp,altura});
-  for(let i=1;i<linhas;i++)feixes.push({x:0,y:Math.round(i*altura/linhas)-esp/2,largura,altura:esp});
-  return feixes;
+// Uma grade é sorteada por especial e preservada durante aviso e ataque.
+export function gradeLaser(largura,altura,nave={largura:48,altura:30},rng=Math.random){
+ const esp=12,feixes=[],min=Math.ceil(Math.max(nave.largura,nave.altura)*1.5);
+ function cortes(total){
+   const n=Math.max(1,Math.floor((total+esp)/(min+esp)));
+   let sobra=total-(n*min+(n-1)*esp),pos=0;const limites=[];
+   // Distribui a folga sem reduzir nenhuma célula abaixo de 1,5 larguras.
+   const pesos=Array.from({length:n},()=>.2+rng()),soma=pesos.reduce((a,b)=>a+b,0);
+   for(let i=0;i<n-1;i++){pos+=min+Math.floor(sobra*pesos[i]/soma);limites.push(pos);pos+=esp;}
+   return limites;
+ }
+ for(const x of cortes(largura))feixes.push({x,y:0,largura:esp,altura});
+ for(const y of cortes(altura))feixes.push({x:0,y,largura,altura:esp});
+ return feixes;
 }
-export function desenharGradeLaser(ctx,largura,altura,especial){
-  if(!especial)return;
-  const aviso=especial==='aviso';
-  ctx.save();
-  for(const b of gradeLaser(largura,altura)){
-    ctx.fillStyle=aviso?'rgba(255,120,110,.24)':'rgba(255,55,102,.78)';
-    ctx.fillRect(b.x,b.y,b.largura,b.altura);
-    ctx.fillStyle=aviso?'#ffbe68':'#fff3f0';
-    if(b.largura===12)ctx.fillRect(b.x+5,b.y,2,b.altura);
-    else ctx.fillRect(b.x,b.y+5,b.largura,2);
-  }
-  ctx.restore();
+export function desenharGradeLaser(ctx,largura,altura,especial,feixes=gradeLaser(largura,altura,undefined,()=>.5),restante=1.5){
+ if(!especial)return;
+ const aviso=especial==='aviso',progresso=Math.max(0,Math.min(1,1-restante/1.5));
+ ctx.save();
+ for(const b of feixes){
+   const vertical=b.largura===12;
+   ctx.fillStyle=aviso?'rgba(255,142,58,.23)':'rgba(255,55,102,.78)';
+   ctx.fillRect(b.x,b.y,b.largura,b.altura);
+   ctx.fillStyle=aviso?'#ffbe68':'#fff3f0';
+   if(aviso){
+     const comprimento=vertical?b.altura:b.largura;
+     for(let i=0;i<comprimento;i+=22){
+       const k=(i+Math.floor(progresso*44))%comprimento,medida=Math.min(10,comprimento-k);
+       if(vertical)ctx.fillRect(b.x+4,b.y+k,4,medida);else ctx.fillRect(b.x+k,b.y+4,medida,4);
+     }
+     const n=Math.round(comprimento*progresso);
+     ctx.fillStyle='#fff3a2';
+     if(vertical){ctx.fillRect(b.x+5,b.y,2,n);ctx.fillRect(b.x+5,b.y+b.altura-n,2,n);}
+     else{ctx.fillRect(b.x,b.y+5,n,2);ctx.fillRect(b.x+b.largura-n,b.y+5,n,2);}
+   }else if(vertical)ctx.fillRect(b.x+5,b.y,2,b.altura);
+   else ctx.fillRect(b.x,b.y+5,b.largura,2);
+ }
+ ctx.restore();
 }
 const LETRAS_FOGOS={
  F:['11111','10000','10000','11110','10000','10000','10000'],

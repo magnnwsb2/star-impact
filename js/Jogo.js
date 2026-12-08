@@ -1,9 +1,9 @@
 import { Nave } from './Nave.js?v=4.6.0';
-import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.6.0';
+import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.7.0';
 import { PowerUp } from './PowerUp.js?v=4.6.0';
 import { Colisor } from './Entidade.js?v=4.3.0';
 import { terreno } from './Terreno.js?v=4.3.0';
-import { gradeLaser } from './EfeitosFase.js?v=4.5.0';
+import { gradeLaser } from './EfeitosFase.js?v=4.7.0';
 export { FASES } from './Fases.js?v=4.3.0';
 // Quantidades programadas de naves comuns; mini boss e reforços são adicionais.
 export const ONDAS=[
@@ -63,10 +63,11 @@ export class Jogo {
     if(this.estado!=='jogando')return;
     // Durante o especial, as ondas e o cenário ficam congelados.
     if(this.chefe?.especial){
+      this.chefe.gradeEspecial??=gradeLaser(this.largura,this.altura,this.nave);
       this.tempo+=dt;this.nave.atualizar(dt,teclas,this.largura,this.altura);
       this.chefe.atualizar(dt,this.altura,this.nave,this.largura);
       this.verificarTerreno();
-      if(this.chefe.especial==='laser'&&!this.chefe.especialAtingiu&&gradeLaser(this.largura,this.altura).some(b=>Colisor.verificar(this.nave,b))){
+      if(this.chefe.especial==='laser'&&!this.chefe.especialAtingiu&&this.chefe.gradeEspecial.some(b=>Colisor.verificar(this.nave,b))){
         if(this.nave.receberDano(30))this.chefe.especialAtingiu=true;
       }
       if(this.nave.vida===0)this.estado='gameover';
@@ -122,7 +123,7 @@ export class Jogo {
     for(const p of this.poderes){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
     this.verificarTerreno();
     this.verificarColisoes();
-    if(this.chefe?.especial){this.projeteis=[];this.inimigos=this.inimigos.filter(e=>e.ativa);if(this.nave.vida===0)this.estado='gameover';return;}
+    if(this.chefe?.especial){this.chefe.gradeEspecial??=gradeLaser(this.largura,this.altura,this.nave);this.projeteis=[];this.inimigos=this.inimigos.filter(e=>e.ativa);if(this.nave.vida===0)this.estado='gameover';return;}
     this.inimigos=this.inimigos.filter(e=>e.ativa);
     this.inimigos.push(...reforcos.slice(0,Math.max(0,18-this.inimigos.length)));
     this.projeteis=this.projeteis.filter(p=>p.ativa);

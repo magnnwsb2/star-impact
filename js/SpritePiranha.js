@@ -86,3 +86,23 @@ export function desenharPiranha(ctx,chefe){
   }
   ctx.restore();
 }
+
+ // Pequena cena de derrota: olhos em X, queda sobre prato e vapor.
+export function desenharDerrotaPiranha(ctx,chefe,tempo,largura,altura){
+ if(!chefe||chefe.ativa||tempo<0)return;
+ const t=Math.max(0,Math.min(1,(tempo-.35)/.85)),s=1-(1-t)**3;
+ const w=chefe.largura*(1-.28*s),h=chefe.altura*(1-.28*s);
+ const x=chefe.x+(largura*.70-w/2-chefe.x)*s,y=chefe.y+(altura*.68-h/2-chefe.y)*s;
+ ctx.save();
+ if(tempo>=.35){
+   const cx=largura*.70,cy=altura*.68+h*.35;
+   const ovalPrato=(rx,ry,cor)=>{ctx.fillStyle=cor;for(let j=-ry;j<=ry;j+=2){const a=Math.round(rx*Math.sqrt(Math.max(0,1-(j/ry)**2)));ctx.fillRect(Math.round(cx-a),Math.round(cy+j),2*a,2);}};
+   ovalPrato(84,25,'#30465d');ovalPrato(80,22,'#b4d8e4');ovalPrato(69,16,'#f1f7e8');
+   if(t>.9){ctx.fillStyle='#68bb69';ctx.fillRect(cx-65,cy-3,12,6);ctx.fillStyle='#ffdf71';ctx.fillRect(cx+50,cy-9,11,10);}
+ }
+ desenharPiranha(ctx,{...chefe,x,y,largura:w,altura:h,tempo:0,recarga:.5,vida:0,vidaMaxima:chefe.vidaMaxima,flashDano:0});
+ // X sobre o olho original, com contorno branco.
+ for(let i=0;i<7;i++){ctx.fillStyle='#fff0ce';ctx.fillRect(Math.round(x+(15+i)*w/56),Math.round(y+(14+i)*h/43),3,3);ctx.fillRect(Math.round(x+(21-i)*w/56),Math.round(y+(14+i)*h/43),3,3);ctx.fillStyle='#351a38';ctx.fillRect(Math.round(x+(15+i)*w/56)+1,Math.round(y+(14+i)*h/43)+1,2,2);ctx.fillRect(Math.round(x+(21-i)*w/56)+1,Math.round(y+(14+i)*h/43)+1,2,2);}
+ if(t>.95){for(let j=0;j<3;j++){ctx.fillStyle='rgba(225,241,255,.65)';for(let i=0;i<8;i++){const k=(tempo*18+i*2)%24;ctx.fillRect(Math.round(x+w*.35+j*15+Math.sin(k*.25)*3),Math.round(y-3-k),2,2);}}}
+ ctx.restore();
+}
