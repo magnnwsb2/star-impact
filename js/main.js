@@ -1,14 +1,17 @@
-import { Jogo, FASES, ONDAS } from './Jogo.js?v=4.7.0';
-import { Cenario } from './Cenario.js?v=4.3.0';
+import { Jogo, FASES, ONDAS } from './Jogo.js?v=4.8.0';
+import { Cenario } from './Cenario.js?v=4.8.0';
 import { Ranking } from './Ranking.js?v=4.3.0';
 import { desenharFogos, desenharGradeLaser } from './EfeitosFase.js?v=4.7.0';
 import { desenharDerrotaPiranha } from './SpritePiranha.js?v=4.7.0';
+import { Sons } from './Sons.js?v=4.8.0';
 import { ARMAS } from './Armas.js?v=4.6.0';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const jogo=new Jogo(canvas.width,canvas.height);
 const cenario=new Cenario(canvas.width,canvas.height);
 const teclas=new Set();
+const sons=new Sons();jogo.aoSom=nome=>sons.tocar(nome);
+$('som').onclick=()=>{const ativo=sons.alternar();$('som').textContent=ativo?'SOM: ON':'SOM: OFF';$('som').setAttribute('aria-pressed',String(ativo));};
 try{jogo.recorde=Math.max(0,Number(localStorage.getItem('star-impact-recorde'))||0);}catch{}
 let ranking=[];try{ranking=Ranking.carregar(localStorage);}catch{}
 jogo.recorde=Math.max(jogo.recorde,...ranking.map(x=>x.pontos),0);
@@ -35,7 +38,7 @@ function renderRanking(){
   ranking.forEach(r=>{const li=document.createElement('li');li.textContent=r.pontos+' pontos • '+r.fases+' fases • '+r.resultado;lista.appendChild(li);});
   if(!ranking.length){const li=document.createElement('li');li.textContent='Nenhuma partida concluída.';lista.appendChild(li);}
 }
-$('acao').onclick=()=>{teclas.clear();if(jogo.estado==='pausa')jogo.alternarPausa();else jogo.iniciar();};
+$('acao').onclick=()=>{sons.iniciar();teclas.clear();if(jogo.estado==='pausa')jogo.alternarPausa();else jogo.iniciar();};
 $('pausa').onclick=()=>{teclas.clear();jogo.alternarPausa();};
 function atualizarInterface(){
   const arma=ARMAS[jogo.nave.armaPrincipal];$('arma').textContent=arma.nome;$('arma').style.color=arma.cor;
@@ -54,7 +57,7 @@ function atualizarInterface(){
   if(jogo.estado==='menu'){$('titulo').textContent='STAR IMPACT';$('acao').textContent='JOGAR';}
   if(jogo.estado==='pausa'){$('titulo').textContent='PAUSADO';$('mensagem').textContent='Sua missão está aguardando.';$('acao').textContent='CONTINUAR';}
   if(jogo.estado==='gameover'||jogo.estado==='vitoria'){
-    ranking=Ranking.adicionar(ranking,jogo.pontos,jogo.fasesSuperadas,jogo.estado==='vitoria'?'Vitória':'Game Over');
+    sons.tocar(jogo.estado);ranking=Ranking.adicionar(ranking,jogo.pontos,jogo.fasesSuperadas,jogo.estado==='vitoria'?'Vitória':'Game Over');
     try{Ranking.salvar(localStorage,ranking);}catch{}
     $('titulo').textContent=jogo.estado==='vitoria'?'VITÓRIA!':'GAME OVER';
     $('mensagem').textContent='Pontuação: '+jogo.pontos+' • Recorde: '+jogo.recorde+' • Inimigos: '+jogo.inimigosDerrotados+' • Itens: '+jogo.itensColetados+' • Fases: '+jogo.fasesSuperadas;

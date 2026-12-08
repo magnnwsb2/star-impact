@@ -1,8 +1,8 @@
 import { Nave } from './Nave.js?v=4.6.0';
 import { Inimigo, InimigoEspecial } from './Inimigo.js?v=4.7.0';
-import { PowerUp } from './PowerUp.js?v=4.6.0';
+import { PowerUp } from './PowerUp.js?v=4.8.0';
 import { Colisor } from './Entidade.js?v=4.3.0';
-import { terreno } from './Terreno.js?v=4.3.0';
+import { terreno } from './Terreno.js?v=4.8.0';
 import { gradeLaser } from './EfeitosFase.js?v=4.7.0';
 export { FASES } from './Fases.js?v=4.3.0';
 // Quantidades programadas de naves comuns; mini boss e reforços são adicionais.
@@ -12,16 +12,17 @@ export const ONDAS=[
  {quantidade:32,duracao:34},{quantidade:36,duracao:37},
  {quantidade:40,duracao:40},{quantidade:44,duracao:43}
 ];
+export const VIDAS_POR_FASE=[1,2,2,3,3,4,4,5];
 export class Jogo {
   constructor(largura=900,altura=450) {
-    this.largura=largura;this.altura=altura;this.recorde=0;
+    this.largura=largura;this.altura=altura;this.recorde=0;this.aoSom=()=>{};
     this.iniciar();this.estado='menu';
   }
   iniciar(){
     this.nave=new Nave(80,this.altura/2-15);
     this.inimigos=[];this.projeteis=[];this.poderes=[];this.particulas=[];
     this.fase=1;this.pontos=0;this.recordeInicial=this.recorde;this.fasesSuperadas=0;this.itensColetados=0;this.inimigosDerrotados=0;this.tempo=0;this.tempoFase=0;this.proximoInimigo=0.7;this.proximoPoder=5;
-    this.chefe=null;this.miniBossSpawnado=false;this.estado='intro_fase';this.tempoIntro=2;this.totalInimigos=0;this.inimigosDaOnda=0;this.totalPoderes=0;
+    this.chefe=null;this.miniBossSpawnado=false;this.estado='intro_fase';this.tempoIntro=2;this.totalInimigos=0;this.inimigosDaOnda=0;this.totalPoderes=0;this.vidasGeradas=0;
   }
   alternarPausa(){
     if(['jogando','intro_fase','saida_fase'].includes(this.estado)){this.estadoAnterior=this.estado;this.estado='pausa';}
@@ -32,13 +33,13 @@ export class Jogo {
     this.estado='saida_fase';
     this.inimigos=[];this.projeteis=[];this.poderes=[];
     this.nave.invulneravel=0;
-    this.tempoSaida=0;
+    this.tempoSaida=0;this.aoSom('fase');
   }
   avancarFase(){
     this.fasesSuperadas++;this.pontos+=500;
     if(this.fase===8&&this.pontos<=this.recordeInicial){this.estado='vitoria';this.recorde=Math.max(this.recorde,this.pontos);return;}
     if(this.fase===9){this.estado='vitoria';this.recorde=Math.max(this.recorde,this.pontos);return;}
-    this.fase++;this.tempoFase=0;this.inimigosDaOnda=0;this.proximoInimigo=0.7;this.proximoPoder=5;
+    this.fase++;this.tempoFase=0;this.vidasGeradas=0;this.inimigosDaOnda=0;this.proximoInimigo=0.7;this.proximoPoder=5;
     this.inimigos=[];this.projeteis=[];this.poderes=[];this.chefe=null;this.miniBossSpawnado=false;
     this.nave.vida+=15;
     this.estado='intro_fase';this.tempoIntro=2;this.particulas=[];
@@ -54,10 +55,10 @@ export class Jogo {
       this.tempo+=dt;this.tempoSaida+=dt;
       const centro=(this.altura-this.nave.altura)/2;
       this.nave.y+=Colisor.limitar(centro-this.nave.y,-240*dt,240*dt);
-      this.nave.x+=(280+Math.min(420,this.tempoSaida*250))*dt;
+      if(this.tempoSaida>=1.15)this.nave.x+=(280+Math.min(420,(this.tempoSaida-1.15)*250))*dt;
       for(const p of this.particulas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vida-=dt;}
       this.particulas=this.particulas.filter(p=>p.vida>0);
-      if(this.nave.x>this.largura+20&&this.tempoSaida>=2.7)this.avancarFase();
+      if(this.nave.x>this.largura+20&&this.tempoSaida>=3.8)this.avancarFase();
       return;
     }
     if(this.estado!=='jogando')return;
@@ -65,17 +66,19 @@ export class Jogo {
     if(this.chefe?.especial){
       this.chefe.gradeEspecial??=gradeLaser(this.largura,this.altura,this.nave);
       this.tempo+=dt;this.nave.atualizar(dt,teclas,this.largura,this.altura);
+      const anterior=this.chefe.especial;
       this.chefe.atualizar(dt,this.altura,this.nave,this.largura);
+      if(anterior==='aviso'&&this.chefe.especial==='laser')this.aoSom('especial');
       this.verificarTerreno();
       if(this.chefe.especial==='laser'&&!this.chefe.especialAtingiu&&this.chefe.gradeEspecial.some(b=>Colisor.verificar(this.nave,b))){
-        if(this.nave.receberDano(30))this.chefe.especialAtingiu=true;
+        if(this.danoNave(30))this.chefe.especialAtingiu=true;
       }
       if(this.nave.vida===0)this.estado='gameover';
       return;
     }
     this.tempo+=dt;this.tempoFase+=dt;
     this.nave.atualizar(dt,teclas,this.largura,this.altura);
-    if(teclas.has('Space'))this.projeteis.push(...this.nave.atirar(this.largura));
+    if(teclas.has('Space')){const tiros=this.nave.atirar(this.largura);if(tiros.length){this.projeteis.push(...tiros);this.aoSom(this.nave.armaPrincipal);}}
     if(this.fase===9){
       for(const p of this.projeteis){p.atualizar(dt,[]);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
       this.verificarTerreno();
@@ -106,9 +109,14 @@ export class Jogo {
       this.chefe=new InimigoEspecial(this.largura-1,this.altura/2-43,this.fase);
       this.inimigos.push(this.chefe);
     }
+    const quantidadeVidas=VIDAS_POR_FASE[this.fase-1];
+    while(this.vidasGeradas<quantidadeVidas&&this.tempoFase>=onda.duracao*(this.vidasGeradas+1)/(quantidadeVidas+1)){
+      const margem=[2,3,5,7,8].includes(this.fase)?120:15;
+      this.poderes.push(new PowerUp(this.largura-27,Colisor.limitar(this.nave.y+45,margem,this.altura-margem-26),'vida'));this.vidasGeradas++;
+    }
     if(this.tempoFase>=this.proximoPoder){
       this.proximoPoder+=5;
-      const tipo=['rapida','cura','laser','escudo','missil','vida','triplo','cura','plasma','escudo'][this.totalPoderes++%10];
+      const tipo=['rapida','cura','laser','escudo','missil','cura','triplo','cura','plasma','escudo'][this.totalPoderes++%10];
       this.poderes.push(new PowerUp(this.largura-1,Colisor.limitar(this.nave.y,this.fase===1?15:120,this.altura-(this.fase===1?40:145)),tipo));
     }
     const reforcos=[];
@@ -123,7 +131,7 @@ export class Jogo {
     for(const p of this.poderes){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
     this.verificarTerreno();
     this.verificarColisoes();
-    if(this.chefe?.especial){this.chefe.gradeEspecial??=gradeLaser(this.largura,this.altura,this.nave);this.projeteis=[];this.inimigos=this.inimigos.filter(e=>e.ativa);if(this.nave.vida===0)this.estado='gameover';return;}
+    if(this.chefe?.especial){if(!this.chefe.gradeEspecial)this.aoSom('aviso');this.chefe.gradeEspecial??=gradeLaser(this.largura,this.altura,this.nave);this.projeteis=[];this.inimigos=this.inimigos.filter(e=>e.ativa);if(this.nave.vida===0)this.estado='gameover';return;}
     this.inimigos=this.inimigos.filter(e=>e.ativa);
     this.inimigos.push(...reforcos.slice(0,Math.max(0,18-this.inimigos.length)));
     this.projeteis=this.projeteis.filter(p=>p.ativa);
@@ -149,11 +157,12 @@ export class Jogo {
       this.particulas.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vida:.3+Math.random()*.35,cor});
     }
   }
+  danoNave(dano){const atingiu=this.nave.receberDano(dano);if(atingiu)this.aoSom('dano');return atingiu;}
   verificarTerreno(){
     const blocos=terreno(this.fase,this.tempoFase,this.largura,this.altura);
     for(const b of blocos){
       if(Colisor.verificar(this.nave,b)){
-        this.nave.receberDano(b.fogo?20:10);
+        this.danoNave(b.fogo?20:10);
         if(!b.fogo)this.nave.y=b.lado==='cima'?b.y+b.altura:b.y-this.nave.altura;
       }
       for(const p of this.projeteis){
@@ -171,20 +180,20 @@ export class Jogo {
           if(p.perfurante&&p.atingidos.has(e))continue;
           e.receberDano(p.dano);
           if(p.perfurante)p.atingidos.add(e);else p.ativa=false;
-          if(!e.ativa){this.pontos+=e.pontos;this.inimigosDerrotados++;this.explosao(e.x+e.largura/2,e.y+e.altura/2,e.cor);fragmentos.push(...this.criarReforcos(e,e.fragmentar(),fragmentos.length));}
+          if(!e.ativa){this.pontos+=e.pontos;this.inimigosDerrotados++;this.aoSom(e.chefeFinal?'boss':'explosao');this.explosao(e.x+e.largura/2,e.y+e.altura/2,e.cor);fragmentos.push(...this.criarReforcos(e,e.fragmentar(),fragmentos.length));}
           if(!p.perfurante)break;
         }
       }else if(Colisor.verificar(p,this.nave)){
-        this.nave.receberDano(p.dano);p.ativa=false;
+        this.danoNave(p.dano);p.ativa=false;
       }
     }
     for(const e of this.inimigos){
       if(e.vulneravel&&Colisor.verificar(e,this.nave)){
-        this.nave.receberDano(e.dano);
+        this.danoNave(e.dano);
         if(e!==this.chefe&&!e.miniBoss){e.receberDano(e.vida);this.explosao(e.x,e.y,e.cor);if(!e.ativa)fragmentos.push(...this.criarReforcos(e,e.fragmentar(),fragmentos.length));}
       }
     }
     this.inimigos.push(...fragmentos);
-    for(const p of this.poderes)if(p.ativa&&Colisor.verificar(p,this.nave)){p.aplicar(this.nave);this.pontos+=50;this.itensColetados++;}
+    for(const p of this.poderes)if(p.ativa&&Colisor.verificar(p,this.nave)){p.aplicar(this.nave);this.aoSom(p.tipo==='cura'||p.tipo==='vida'?'vida':'coleta');this.pontos+=50;this.itensColetados++;}
   }
 }

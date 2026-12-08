@@ -9,8 +9,20 @@ export function terreno(fase, tempo, largura, altura) {
   for (let i=0; i<=Math.ceil(largura/passo)+1; i++) {
     const indice=(inicio+i)%inferior.length;
     const x=i*passo-distancia%passo;
-    blocos.push({x,y:altura-inferior[indice],largura:passo,altura:inferior[indice],lado:'baixo'});
-    if(superior[indice]) blocos.push({x,y:0,largura:passo,altura:superior[indice],lado:'cima'});
+    if(![2,5,7,9].includes(fase)){
+      blocos.push({x,y:altura-inferior[indice],largura:passo,altura:inferior[indice],lado:'baixo',id:inicio+i});
+      if(superior[indice])blocos.push({x,y:0,largura:passo,altura:superior[indice],lado:'cima',id:inicio+i});
+    }else{
+      const proximo=(indice+1)%inferior.length;
+      for(let j=0;j<10;j++){
+        const t=(j+.5)/10,ruido=Math.sin((inicio+i)*2.3+j*.74)*5;
+        for(const [perfil,lado] of [[inferior,'baixo'],[superior,'cima']]){
+          const a=perfil[indice],b=perfil[proximo];
+          const h=Math.max(0,Math.min(120,Math.round((a+(b-a)*t+(a||b?ruido:0))/2)*2));
+          if(h>0)blocos.push({x:x+j*10,y:lado==='cima'?0:altura-h,largura:10,altura:h,lado,id:(inicio+i)*10+j});
+        }
+      }
+    }
   }
   if(fase===9){
     const dist=tempo*120;

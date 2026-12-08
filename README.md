@@ -49,3 +49,6 @@ Verde: 2 unidades; azul: 3; laranja: 5; vermelho: 7; mini boss dourado: 10. Cada
 
 ## Chefes e especiais (v4.7.0)
 Designs aprovados: Escorpião A, Couraçado B, Medusa Astral B, Serpente B, Nave-mãe A com cores B, Kraken A, Medusa Biomecânica A. Sprites em matrizes 72 x 54, com animação e indicação de dano. O especial usa uma grade sorteada uma vez e aviso animado, com espaços livres de pelo menos 1,5 largura da nave. A Piranha derrotada cai em um prato durante a celebração. Tempos das ondas, vida e dano permanecem iguais.
+
+## Polimento v4.8.0
+Coletáveis pixel art; montanhas e cavernas em fatias de 10px com colisão correspondente; estruturas mecânicas detalhadas; efeitos Web Audio sintetizados com botão de som; corações por fase (1, 2, 2, 3, 3, 4, 4, 5) e celebração de 3,8s. Tempos de combate e vida máxima permanecem iguais.

@@ -1,3 +1,4 @@
+import { terreno } from '../js/Terreno.js?v=4.8.0';
 import { DESIGN_CHEFES, quadroChefe } from '../js/SpritesChefes.js?v=4.7.0';
 import { desenharDerrotaPiranha } from '../js/SpritePiranha.js?v=4.7.0';
 import { gradeLaser, pontosFogos, FRASE_FOGOS, desenharFogos, desenharGradeLaser } from '../js/EfeitosFase.js?v=4.7.0';
@@ -8,12 +9,12 @@ import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.6.0';
 import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo, ONDAS } from '../js/Jogo.js?v=4.7.0';
+import { Jogo, ONDAS, VIDAS_POR_FASE } from '../js/Jogo.js?v=4.8.0';
 import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
 import { Nave } from '../js/Nave.js?v=4.6.0';
 import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.7.0';
 import { Projetil } from '../js/Projetil.js?v=4.6.0';
-import { PowerUp } from '../js/PowerUp.js?v=4.6.0';
+import { PowerUp } from '../js/PowerUp.js?v=4.8.0';
 test('herança, super e atributos privados com getters e setters',()=>{
   const n=new Nave(0,0),e=new Inimigo(0,0),p=new Projetil(0,0,1,0,20,'jogador');
   for(const o of [n,e,p,new PowerUp(0,0,'cura')])assert.ok(o instanceof Entidade);
@@ -88,7 +89,7 @@ test('míssil equipado acompanha inimigo e expira',()=>{
 });
 test('terreno causa dano e mantém a nave fora dos blocos',()=>{
   const j=new Jogo();j.iniciar();j.atualizar(2.1);j.fase=2;j.nave.x=10;j.nave.y=430;
-  j.verificarTerreno();assert.equal(j.nave.vida,90);assert.equal(j.nave.y,382);
+  j.verificarTerreno();assert.equal(j.nave.vida,90);assert.ok(!terreno(2,0,j.largura,j.altura).some(b=>Colisor.verificar(j.nave,b)));
   j.fase=1;j.nave.y=430;j.nave.invulneravel=0;j.verificarTerreno();assert.equal(j.nave.vida,90);
 });
 
@@ -133,7 +134,7 @@ test('intro dura dois segundos sem inimigos nem disparos',()=>{
 });
 test('saída automática protege a nave e mantém a fase até sair da tela',()=>{
   const j=new Jogo();j.iniciar();j.atualizar(2);j.concluirFase();const x=j.nave.x;
-  j.atualizar(.1,new Set(['ArrowLeft','Space']));assert.ok(j.nave.x>x);assert.equal(j.fase,1);
+  j.atualizar(.1,new Set(['ArrowLeft','Space']));assert.equal(j.nave.x,x);j.atualizar(1.2);assert.ok(j.nave.x>x);assert.equal(j.fase,1);
   assert.equal(j.projeteis.length,0);assert.equal(j.nave.vida,100);
   j.atualizar(4);assert.equal(j.fase,2);assert.equal(j.estado,'intro_fase');assert.equal(j.nave.x,80);
   assert.equal(j.pontos,500);
@@ -338,7 +339,7 @@ test('celebração permanece tempo suficiente e forma frase com partículas',()=
  assert.ok(pontosFogos(900,450).every(p=>p.x>0&&p.x<900&&p.y>0&&p.y<450));
  let n=0;const ctx={save(){},restore(){},fillRect(){n++;}};
  desenharFogos(ctx,900,450,1.4);assert.ok(n>300);desenharGradeLaser(ctx,900,450,'laser');
- j.atualizar(2);assert.equal(j.estado,'intro_fase');assert.equal(j.fase,2);
+ j.atualizar(3);assert.equal(j.estado,'intro_fase');assert.equal(j.fase,2);
 });
 
 test('ondas crescem de forma progressiva e respeitam a quota programada',()=>{
@@ -387,4 +388,30 @@ test('piranha derrotada aparece no prato sem alterar o estado do chefe',()=>{
  const e=new InimigoEspecial(700,150,1),r=[];
  e.ativa=false;e.vida=0;const ctx={save(){},restore(){},translate(){},fillStyle:'',fillRect(x,y,w,h){r.push(this.fillStyle);}};
  desenharDerrotaPiranha(ctx,e,1.8,900,450);assert.ok(r.includes('#f1f7e8'));assert.ok(r.includes('#351a38'));assert.equal(e.x,700);assert.equal(e.vida,0);
+});
+
+test('corações seguem quantidade por fase sem alterar onda',()=>{
+ for(let i=0;i<8;i++){const j=new Jogo();j.iniciar();j.atualizar(2);j.fase=i+1;
+ for(let k=0;k<Math.ceil(ONDAS[i].duracao/.05)+2;k++){j.nave.escudo=10000;j.atualizar(.05);}
+ assert.equal(j.vidasGeradas,VIDAS_POR_FASE[i]);assert.ok(j.chefe);
+ j.avancarFase();if(i<7)assert.equal(j.vidasGeradas,0);}
+});
+test('coletáveis têm desenhos distintos sem letras e dentro da hitbox',()=>{
+ const formas=new Set();for(const tipo of ['vida','cura','escudo','rapida','laser','missil','triplo','plasma']){
+  const p=new PowerUp(0,0,tipo),r=[];p.desenhar({save(){},restore(){},translate(){},fillStyle:'',fillRect(x,y,w,h){r.push([x,y,w,h,this.fillStyle]);}});
+  assert.ok(r.length>20);formas.add(JSON.stringify(r));assert.ok(r.every(([x,y,w,h])=>x>=0&&y>=0&&x+w<=26&&y+h<=26));
+ }assert.equal(formas.size,8);
+});
+test('montanhas têm alturas variadas sem ultrapassar corredor seguro',()=>{
+ for(const fase of [2,5,7,9]){const b=terreno(fase,0,900,450).filter(x=>!x.fogo);assert.ok(b.every(x=>x.largura===10&&x.altura<=120));assert.ok(new Set(b.map(x=>x.altura)).size>10);}
+});
+test('celebração dura no mínimo 3,8 segundos e nave sai depois',()=>{
+ const j=new Jogo();j.iniciar();j.atualizar(2);j.concluirFase();const x=j.nave.x;
+ j.atualizar(1);assert.equal(j.nave.x,x);j.atualizar(2.7);assert.equal(j.estado,'saida_fase');j.atualizar(.11);assert.equal(j.estado,'intro_fase');
+});
+test('eventos sonoros ligados a tiro, dano real e coleta',()=>{
+ const j=new Jogo(),s=[];j.aoSom=x=>s.push(x);j.iniciar();j.atualizar(2);
+ j.atualizar(.01,new Set(['Space']));assert.ok(s.includes('normal'));
+ j.danoNave(10);j.danoNave(10);assert.equal(s.filter(x=>x==='dano').length,1);
+ j.poderes=[new PowerUp(j.nave.x,j.nave.y,'vida')];j.verificarColisoes();assert.ok(s.includes('vida'));j.concluirFase();assert.ok(s.includes('fase'));
 });

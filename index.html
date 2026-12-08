@@ -8,18 +8,18 @@
 </head>
 <body>
 <main>
-<header><h1>STAR <span>IMPACT</span></h1><p>Arcade espacial • Projeto Unidade 3 • v4.7.0</p></header>
+<header><h1>STAR <span>IMPACT</span></h1><p>Arcade espacial • Projeto Unidade 3 • v4.8.0</p></header>
 <section class="painel">
 <div class="hud"><div class="vidas"><span>VIDAS</span><span id="coracoes" aria-hidden="true">♥♥♥♥♥</span><progress id="vida" max="100" value="100" aria-label="Vida"></progress> <span id="hp">100</span></div><div>FASE <b id="fase">1/8</b></div><div>PONTOS <b id="pontos">0</b></div><div>RECORDE <b id="recorde">0</b></div><div class="arma-atual">ARMA <b id="arma">Normal</b> <span id="tempo-arma">∞</span></div></div>
 <div class="tela">
 <canvas id="canvas" width="900" height="450" aria-label="Campo de jogo Star Impact"></canvas>
 <div id="overlay" class="overlay"><div class="janela"><small>COMBATE ESPACIAL</small><h2 id="titulo">STAR IMPACT</h2><p id="mensagem">Pilote sua nave, derrote os invasores e sobreviva a oito setores da galáxia.</p><button id="acao">JOGAR</button><p class="dica">Setas ou WASD • Espaço: tiro • P: pausa</p></div></div>
 </div>
-<div class="rodape"><span id="status">Pronto para decolar</span><div><button id="ranking">TOP SCORES</button> <button id="pausa" disabled>PAUSAR</button></div></div>
+<div class="rodape"><span id="status">Pronto para decolar</span><div><button id="som" aria-pressed="true">SOM: ON</button> <button id="ranking">TOP SCORES</button> <button id="pausa" disabled>PAUSAR</button></div></div>
 </section>
 <div class="controles" aria-label="Controles de toque"><div><button data-tecla="ArrowLeft" aria-label="Esquerda">◀</button><button data-tecla="ArrowUp" aria-label="Cima">▲</button><button data-tecla="ArrowDown" aria-label="Baixo">▼</button><button data-tecla="ArrowRight" aria-label="Direita">▶</button></div><div><button data-tecla="Space">ATIRAR</button></div></div>
-<p class="legenda"><span>✚ Cura +25</span><span>◆ Escudo 7s</span><span>♥ Vida extra</span><span>R Rápida</span><span>L Laser</span><span>M Míssil</span><span>3 Tripla</span><span>P Plasma</span></p>
+<p class="legenda"><span>✚ Cura +25</span><span>🛡 Escudo 7s</span><span>♥ Vida extra</span><span>⚡ Rápida</span><span>💎 Laser</span><span>🚀 Míssil</span><span>⋰ Tripla</span><span>◉ Plasma</span></p>
 <section id="top-scores" class="ranking" hidden><div class="janela"><h2>TOP SCORES</h2><ol id="lista-ranking"></ol><button id="fechar-ranking">FECHAR</button></div></section>
 </main>
-<script type="module" src="js/main.js?v=4.7.0"></script>
+<script type="module" src="js/main.js?v=4.8.0"></script>
 </body></html>

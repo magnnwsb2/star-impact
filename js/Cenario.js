@@ -1,4 +1,4 @@
-import { terreno } from './Terreno.js?v=4.3.0';
+import { terreno } from './Terreno.js?v=4.8.0';
 // Cenários em pixel art, desenhados sem imagens externas.
 const CORES=[
  ['#080d29','#252554','#52417e','#6f7eb7'],
@@ -81,7 +81,23 @@ export class Cenario {
     const {x,y,largura:w,altura:h,lado}=b;
     const cima=lado==='cima',borda=cima?y+h-5:y;
     if(b.fogo){ctx.fillStyle='#ff643b';ctx.fillRect(x,y,w,h);ctx.fillStyle='#ffe58a';ctx.fillRect(x+7,y,w-14,h);return;}
-    if(f===5||f===7||f===9){const c=CORES[f-1];ctx.fillStyle=c[1];ctx.fillRect(x,y,w,h);ctx.fillStyle=c[2];ctx.fillRect(x,borda,w,5);for(let i=0;i<4;i++){ctx.fillStyle=c[3];ctx.fillRect(x+12+i*23,y+h/2,4,8);}return;}
+    if([2,5,7,9].includes(f)){
+      const pal={2:['#302034','#542b39','#873c40','#d36c4c','#ffb65a'],5:['#102e43','#174d61','#286c80','#63b8c6','#a6fff0'],7:['#2b173a','#53274f','#853d79','#cf70a9','#ffc6e9'],9:['#382338','#653840','#a66049','#df945d','#ffdb8d']}[f];
+      const id=b.id||0,topo=cima?y+h:y;
+      ctx.fillStyle=pal[0];ctx.fillRect(x,y,w,h);
+      for(let k=0;k<4;k++){
+        const a=Math.floor(h*(k+1)/5),z=Math.floor(h*k/5);
+        if(a>z){ctx.fillStyle=pal[4-k];ctx.fillRect(x,cima?topo-a:topo+z,w,a-z);}
+      }
+      if(h>15){ctx.fillStyle=pal[1];ctx.fillRect(x+2,cima?y+3:topo+Math.max(5,h*.3),2,Math.max(0,h*.35));}
+      ctx.fillStyle=pal[4];ctx.fillRect(x,cima?topo-Math.min(2,h):topo,w,Math.min(2,h));
+      if(id%4===0&&h>22){
+        ctx.fillStyle=pal[0];ctx.fillRect(x+2,cima?topo-17:topo+11,3,6);
+        ctx.fillStyle=pal[4];ctx.fillRect(x+5,cima?topo-11:topo+7,2,5);
+      }
+      if((f===2||f===9)&&h>=8){ctx.fillStyle='#ff9d42';ctx.fillRect(x,cima?y:y+h-4,w,4);if(id%3===0){ctx.fillStyle='#ffdd82';ctx.fillRect(x+2,cima?y+3:y+h-7,4,3);}}
+      return;
+    }
     ctx.fillStyle=f===2?'#382139':'#153747';ctx.fillRect(x,y,w,h);
     ctx.fillStyle=f===2?'#99413f':'#387384';ctx.fillRect(x,borda,w,5);
     if(f===2){
@@ -92,6 +108,8 @@ export class Cenario {
       ctx.fillStyle='#65e1cb';ctx.fillRect(x+4,borda,w-8,2);
       ctx.strokeStyle='#4c8a9666';ctx.strokeRect(x+7,y+8,w-14,h-16);
       ctx.fillStyle='#83cfd0';ctx.fillRect(x+15,y+h/2-2,16,4);ctx.fillStyle='#eeb95d';ctx.fillRect(x+w-20,y+h/2-2,6,4);
+      for(let i=0;i<5;i++){ctx.fillStyle='#0c2434';ctx.fillRect(x+37+i*7,y+Math.max(7,h/2-7),4,12);ctx.fillStyle='#52b2b8';ctx.fillRect(x+37+i*7,y+Math.max(7,h/2-7),4,2);}
+      for(const px of [x+9,x+w-12])for(const py of [y+10,y+h-13]){ctx.fillStyle='#9fc0c7';ctx.fillRect(px,py,3,3);}
     }
   }
 }
