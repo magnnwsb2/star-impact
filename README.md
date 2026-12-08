@@ -58,3 +58,9 @@ Todos os chefões têm cenas de derrota: Piranha no prato, Escorpião vira lagos
 
 ## Arte premium v5.0.0
 Os sete conceitos aprovados foram recortados, isolados do fundo e convertidos em sprites indexados de até 139 x 112 pixels, com 63 cores opacas por paleta. A Nave-mãe mantém a estrutura A com tons violeta/dourado da B. Animações regionais, reatores pulsantes, desgaste e fragmentos usam os novos sprites. A Piranha ganhou textura detalhada de 112 x 86 com escamas, nervuras e reflexos. Sem mudanças de hitbox, vida, tempos ou regras. Recursos locais sem download de terceiros.
+
+## Versão 5.1.0 — balanceamento final
+Chefes ampliados de 170×130 a 225×170; vida 65,75,85,95,105,115,130,150. Colisão de contato com margem de 7% por lado e área integral para disparos. Oito arsenais exclusivos, mísseis teleguiados com velocidade e curva limitadas, ondas de 30 a 58 segundos, inimigos comuns ganham uma unidade de vida a cada dois setores. Celebração e especial de 10% preservados.
+
+## Requisitos da Unidade 3
+Jogo próprio em JavaScript OO: abertura e game over (index.html e main.js); herança de Entidade em Nave, Inimigo, Projetil e PowerUp, com atributos próprios e super(); três métodos estáticos em Colisor (verificar, limitar, foraDaTela); atributos privados #vida (Nave/Inimigo), #dano (Projetil) e #duracao (PowerUp), com getters e setters; colisões, penalidade, inimigos derrotáveis, pontuação e poderes em Jogo.js e PowerUp.js. GitHub Pages: https://magnnwsb2.github.io/star-impact/.

@@ -8,7 +8,7 @@ export class Projetil extends Entidade {
   }
   get dano() { return this.#dano; }
   set dano(valor) { this.#dano = Math.max(0, valor); }
-  atualizar(dt) { this.x += this.vx * dt; this.y += this.vy * dt; }
+  atualizar(dt) { this.x += this.vx * dt; this.y += this.vy * dt; if(this.onda){this.tempoOnda=(this.tempoOnda||0)+dt;this.y+=Math.sin(this.tempoOnda*8)*this.onda*dt;} }
   desenhar(ctx) {
 
     const w=this.largura,h=this.altura,dir=this.vx<0?-1:1;
@@ -25,6 +25,29 @@ export class Projetil extends Entidade {
       pixel(0,1,w-2,Math.max(1,h-2),cor);pixel(3,0,w-7,h,cor);
       pixel(w-7,1,5,Math.max(1,h-2),'#f6ffff');
     }
+    ctx.restore();
+  }
+}
+
+export class ProjetilTeleguiado extends Projetil {
+  constructor(x,y,dano=16){
+    super(x,y,-205,0,dano,'inimigo');
+    this.largura=22;this.altura=9;this.cor='#ffca66';this.teleguiado=true;this.duracao=5;this.angulo=Math.PI;
+  }
+  atualizar(dt,nave){
+    this.duracao-=dt;if(this.duracao<=0){this.ativa=false;return;}
+    if(nave&&nave.vida>0){
+      const desejado=Math.atan2(nave.y+nave.altura/2-this.y-this.altura/2,nave.x+nave.largura/2-this.x-this.largura/2);
+      const delta=Math.atan2(Math.sin(desejado-this.angulo),Math.cos(desejado-this.angulo));
+      this.angulo+=Math.max(-1.45*dt,Math.min(1.45*dt,delta));
+      this.vx=Math.cos(this.angulo)*205;this.vy=Math.sin(this.angulo)*205;
+    }
+    super.atualizar(dt);
+  }
+  desenhar(ctx){
+    super.desenhar(ctx);ctx.save();ctx.fillStyle='#f6a04a';
+    const x=this.x+this.largura/2,y=this.y+this.altura/2;
+    for(let i=1;i<=3;i++){ctx.globalAlpha=1-i*.22;ctx.fillRect(Math.round(x-Math.cos(this.angulo)*(12+i*5)),Math.round(y-Math.sin(this.angulo)*(12+i*5)),3,3);}
     ctx.restore();
   }
 }

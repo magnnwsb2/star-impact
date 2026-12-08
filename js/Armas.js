@@ -1,4 +1,4 @@
-import { Projetil } from './Projetil.js?v=4.6.0';
+import { Projetil } from './Projetil.js?v=5.1.0';
 // O laser atravessa os inimigos, mas acerta cada um somente uma vez.
 export class Laser extends Projetil {
   constructor(x,y,largura) {

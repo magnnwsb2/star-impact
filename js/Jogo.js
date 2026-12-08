@@ -1,16 +1,16 @@
-import { Nave } from './Nave.js?v=4.6.0';
-import { Inimigo, InimigoEspecial } from './Inimigo.js?v=5.0.0';
-import { PowerUp } from './PowerUp.js?v=4.8.0';
+import { Nave } from './Nave.js?v=5.1.0';
+import { Inimigo, InimigoEspecial } from './Inimigo.js?v=5.1.0';
+import { PowerUp } from './PowerUp.js?v=5.1.0';
 import { Colisor } from './Entidade.js?v=4.3.0';
 import { terreno } from './Terreno.js?v=4.8.0';
 import { gradeLaser } from './EfeitosFase.js?v=4.7.0';
-export { FASES } from './Fases.js?v=4.3.0';
+export { FASES } from './Fases.js?v=5.1.0';
 // Quantidades programadas de naves comuns; mini boss e reforços são adicionais.
 export const ONDAS=[
- {quantidade:16,duracao:22},{quantidade:20,duracao:25},
- {quantidade:24,duracao:28},{quantidade:28,duracao:31},
- {quantidade:32,duracao:34},{quantidade:36,duracao:37},
- {quantidade:40,duracao:40},{quantidade:44,duracao:43}
+ {quantidade:16,duracao:30},{quantidade:20,duracao:34},
+ {quantidade:24,duracao:38},{quantidade:28,duracao:42},
+ {quantidade:32,duracao:46},{quantidade:36,duracao:50},
+ {quantidade:40,duracao:54},{quantidade:44,duracao:58}
 ];
 export const VIDAS_POR_FASE=[1,2,2,3,3,4,4,5];
 export class Jogo {
@@ -106,7 +106,7 @@ export class Jogo {
       this.inimigos.push(new Inimigo(this.largura-1,this.altura/2-28,'dourado',this.fase));
     }
     if(this.tempoFase>=onda.duracao && !this.chefe){
-      this.chefe=new InimigoEspecial(this.largura-1,this.altura/2-43,this.fase);
+      this.chefe=new InimigoEspecial(this.largura-1,0,this.fase);this.chefe.y=(this.altura-this.chefe.altura)/2;
       this.inimigos.push(this.chefe);
     }
     const quantidadeVidas=VIDAS_POR_FASE[this.fase-1];
@@ -127,7 +127,7 @@ export class Jogo {
       if(e.x+e.largura<0)e.ativa=false;
     }
     const alvos=this.inimigos.filter(e=>e.vulneravel);
-    for(const p of this.projeteis){p.atualizar(dt,alvos);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
+    for(const p of this.projeteis){p.atualizar(dt,p.teleguiado?this.nave:alvos);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
     for(const p of this.poderes){p.atualizar(dt);if(Colisor.foraDaTela(p,this.largura,this.altura))p.ativa=false;}
     this.verificarTerreno();
     this.verificarColisoes();
@@ -170,6 +170,7 @@ export class Jogo {
       }
     }
   }
+  areaInimigo(e){const mx=e.hitboxMargemX||0,my=e.hitboxMargemY||0;return {x:e.x+mx,y:e.y+my,largura:e.largura-2*mx,altura:e.altura-2*my};}
   verificarColisoes(){
     const fragmentos=[];
     for(const p of this.projeteis){
@@ -188,7 +189,7 @@ export class Jogo {
       }
     }
     for(const e of this.inimigos){
-      if(e.vulneravel&&Colisor.verificar(e,this.nave)){
+      if(e.vulneravel&&Colisor.verificar(this.areaInimigo(e),this.nave)){
         this.danoNave(e.dano);
         if(e!==this.chefe&&!e.miniBoss){e.receberDano(e.vida);this.explosao(e.x,e.y,e.cor);if(!e.ativa)fragmentos.push(...this.criarReforcos(e,e.fragmentar(),fragmentos.length));}
       }

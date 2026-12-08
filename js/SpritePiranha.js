@@ -137,7 +137,7 @@ export function desenharPiranha(ctx,chefe){
 export function desenharDerrotaPiranha(ctx,chefe,tempo,largura,altura){
  if(!chefe||chefe.ativa||tempo<0)return;
  const t=Math.max(0,Math.min(1,(tempo-.35)/.85)),s=1-(1-t)**3;
- const w=chefe.largura*(1-.28*s),h=chefe.altura*(1-.28*s);
+ const escala=1+(Math.min(.72,132/chefe.largura)-1)*s;const w=chefe.largura*escala,h=chefe.altura*escala;
  const x=chefe.x+(largura*.70-w/2-chefe.x)*s,y=chefe.y+(altura*.68-h/2-chefe.y)*s;
  ctx.save();
  if(tempo>=.35){

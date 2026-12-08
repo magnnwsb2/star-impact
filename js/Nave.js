@@ -1,6 +1,6 @@
 import { Entidade, Colisor } from './Entidade.js?v=4.3.0';
-import { Projetil } from './Projetil.js?v=4.6.0';
-import { Laser, Missil, Plasma, ARMAS } from './Armas.js?v=4.6.0';
+import { Projetil } from './Projetil.js?v=5.1.0';
+import { Laser, Missil, Plasma, ARMAS } from './Armas.js?v=5.1.0';
 import { desenharSpriteNave } from './SpriteNave.js?v=4.6.0';
 export class Nave extends Entidade {
   #vida = 100;

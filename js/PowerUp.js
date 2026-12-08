@@ -1,6 +1,6 @@
 import { Entidade } from './Entidade.js?v=4.3.0';
 import { desenharItem } from './SpriteItens.js?v=4.8.0';
-import { ARMAS } from './Armas.js?v=4.6.0';
+import { ARMAS } from './Armas.js?v=5.1.0';
 export class PowerUp extends Entidade {
   #duracao;
   constructor(x,y,tipo) {

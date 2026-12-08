@@ -1,6 +1,6 @@
 import { quadroArteChefe } from './ArteChefes.js?v=5.0.0';
 import { quadroChefe, PALETAS_CHEFES, desenharChefe } from './SpritesChefes.js?v=5.0.0';
-import { desenharDerrotaPiranha } from './SpritePiranha.js?v=5.0.0';
+import { desenharDerrotaPiranha } from './SpritePiranha.js?v=5.1.0';
 // Somente apresentação: nenhuma colisão ou estado de combate é alterado.
 export const DERROTAS={
  1:'PIRANHA À MODA ESPACIAL',
@@ -116,7 +116,7 @@ export function desenharDerrotaChefe(ctx,e,tempo,largura,altura){
  }else if([2,4,7].includes(e.fase)){
   prato(ctx,x,y+13);
   if(t<1){
-   const w=e.largura*(1-.25*s),h=e.altura*(1-.25*s);
+   const escala=1+(Math.min(.75,145/e.largura)-1)*s;const w=e.largura*escala,h=e.altura*escala;
    const xx=e.x+(x-w/2-e.x)*s,yy=e.y+(y-h/2-e.y)*s;
    desenharChefe(ctx,{...e,x:xx,y:yy,largura:w,altura:h,tempo:2.1,nivelAtaque:1,flashDano:0});
    olhoX(ctx,xx+w*.25,yy+h*.31);
