@@ -1,3 +1,4 @@
+import { desenharArteChefe } from './ArteChefes.js?v=5.0.0';
 // Sprites originais, baseados nas sete opções aprovadas. Matriz 72 x 54.
 // Formas rasterizadas em pixels; quatro quadros de animação por estágio.
 export const DESIGN_CHEFES={2:'A',3:'B',4:'B',5:'B',6:'A com cores de B',7:'A',8:'A'};
@@ -98,6 +99,7 @@ export function quadroChefe(fase,tempo,nivel=1,ferido=false){
  return CACHE_CHEFES.get(key);
 }
 export function desenharChefe(ctx,e){
+ if(desenharArteChefe(ctx,e))return;
  const m=quadroChefe(e.fase,e.tempo,e.nivelAtaque,e.vida<=e.vidaMaxima*.35),p=PALETAS_CHEFES[e.fase];
  ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
  for(let y=0;y<54;y++){let x=0;while(x<72){const c=m[y][x];let fim=x+1;while(fim<72&&m[y][fim]===c)fim++;

@@ -67,24 +67,70 @@ export function quadroPiranha(tempo,recarga,vida,vidaMaxima){
   const cauda=[-2,0,2,0][Math.floor(tempo*7)%4];
   return QUADROS_PIRANHA.get([aberta,cauda,vida<=vidaMaxima*.35].join(','));
 }
+// Textura de 112 x 86: escamas, reflexos úmidos, nervuras, íris e dentes.
+// A matriz original continua definindo a silhueta e todos os quadros de movimento.
+const PIRANHA_DETALHES=new Map();
+const rgbPeixe=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+const hexPeixe=(c,k)=>'#'+rgbPeixe(c).map(v=>Math.round(Math.max(0,Math.min(255,v+k))).toString(16).padStart(2,'0')).join('');
+export function quadroPiranhaDetalhado(tempo,recarga,vida,vidaMaxima){
+ const original=quadroPiranha(tempo,recarga,vida,vidaMaxima);
+ if(PIRANHA_DETALHES.has(original))return PIRANHA_DETALHES.get(original);
+ const w=112,h=86,m=Array.from({length:h},()=>Array(w).fill(null));
+ const base=(x,y)=>original[Math.floor(y/2)]?.[Math.floor(x/2)]||'.';
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const c=base(x,y);if(c==='.')continue;let k=0,cor=PALETA_PIRANHA[c];
+   if('VRHBCGS'.includes(c)){
+     // Escamas em fileiras alternadas, com contorno fino e reflexo superior.
+     const ex=(x+(Math.floor(y/5)%2)*3)%6,ey=y%5;
+     if(x>42&&x<88&&y>20&&y<68){
+       if((ey===4&&ex>0&&ex<5)||(ex===5&&ey===3))k=-19;
+       else if(ey===0&&ex>0&&ex<4)k=20;
+       else if(ey===1&&ex===1)k=10;
+     }else if(y<24||x>87||y>69){
+       // Raios finos de nadadeira e reflexos na superfície.
+       const v=(x+Math.floor(y*.55))%7;k=v===0?-23:v===1?19:0;
+     }else{
+       k=Math.round(10*Math.sin(x*.13)-8*Math.cos(y*.15));
+       if((x+y)%11===0)k+=8;
+     }
+     if(base(x,y-1)!==c&&base(x,y-1)!=='.')k+=9;
+     if(base(x,y+1)!==c&&base(x,y+1)!=='.')k-=8;
+   }
+   if(c==='E'){const r=Math.hypot(x-35,y-34);k=r<5?22:r>8?-28:5; if((x+y)%4===0)k-=12;}
+   if(c==='P'){k=x%3===0?4:0;}
+   if(c==='T'||c==='B'){if(c==='T')k=x%3===0?0:y%2===0?4:-14;else k+=x%4===0?6:0;}
+   if(c==='O'||c==='D'){k=(x%2===0&&y%2===0)?5:0;}
+   m[y][x]=hexPeixe(cor,k);
+ }
+ // Reflexos pontuais no olho, sem alterar seu contorno.
+ if(m[32]?.[32])m[32][32]='#fff9ea';if(m[33]?.[33])m[33][33]='#fff9ea';
+ const a={w,h,pixels:m};PIRANHA_DETALHES.set(original,a);return a;
+}
+function telaPiranha(a,flash){
+ const key=flash?'telaFlash':'tela';
+ if(a[key])return a[key];
+ try{
+   const c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(a.w,a.h):typeof document!=='undefined'?document.createElement('canvas'):null;
+   if(!c)return null;c.width=a.w;c.height=a.h;
+   const ctx=c.getContext('2d');if(!ctx||typeof ctx.createImageData!=='function')return null;
+   const img=ctx.createImageData(a.w,a.h);
+   for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++){let cor=a.pixels[y][x];if(!cor)continue;
+     if(flash&&cor!=='#351a38')cor='#ffe2d9';img.data.set([...rgbPeixe(cor),255],(y*a.w+x)*4);}
+   ctx.putImageData(img,0,0);a[key]=c;return c;
+ }catch{return null;}
+}
 export function desenharPiranha(ctx,chefe){
-  const matriz=quadroPiranha(chefe.tempo,chefe.recarga,chefe.vida,chefe.vidaMaxima);
-  ctx.save();ctx.translate(Math.round(chefe.x),Math.round(chefe.y));
-  for(let y=0;y<43;y++){
-    let x=0;
-    while(x<56){
-      const c=matriz[y][x];let fim=x+1;
-      while(fim<56&&matriz[y][fim]===c)fim++;
-      if(c!=='.'){
-        ctx.fillStyle=chefe.flashDano>0&&c!=='O'&&c!=='P'?'#ffe2d9':PALETA_PIRANHA[c];
-        const x0=Math.round(x*chefe.largura/56),x1=Math.round(fim*chefe.largura/56);
-        const y0=Math.round(y*chefe.altura/43),y1=Math.round((y+1)*chefe.altura/43);
-        ctx.fillRect(x0,y0,x1-x0,y1-y0);
-      }
-      x=fim;
-    }
-  }
-  ctx.restore();
+ const a=quadroPiranhaDetalhado(chefe.tempo,chefe.recarga,chefe.vida,chefe.vidaMaxima);
+ ctx.save();ctx.translate(Math.round(chefe.x),Math.round(chefe.y));
+ const c=typeof ctx.drawImage==='function'?telaPiranha(a,chefe.flashDano>0):null;
+ if(c){ctx.imageSmoothingEnabled=false;ctx.drawImage(c,0,0,Math.round(chefe.largura),Math.round(chefe.altura));ctx.restore();return;}
+ for(let y=0;y<a.h;y++){let x=0;while(x<a.w){const c=a.pixels[y][x];let fim=x+1;
+   while(fim<a.w&&a.pixels[y][fim]===c)fim++;
+   if(c){const x0=Math.round(x*chefe.largura/a.w),x1=Math.round(fim*chefe.largura/a.w),y0=Math.round(y*chefe.altura/a.h),y1=Math.round((y+1)*chefe.altura/a.h);
+     if(x1>x0&&y1>y0){ctx.fillStyle=chefe.flashDano>0&&c!=='#351a38'?'#ffe2d9':c;ctx.fillRect(x0,y0,x1-x0,y1-y0);}}
+   x=fim;
+ }}
+ ctx.restore();
 }
 
  // Pequena cena de derrota: olhos em X, queda sobre prato e vapor.

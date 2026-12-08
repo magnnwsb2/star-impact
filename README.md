@@ -55,3 +55,6 @@ Coletáveis pixel art; montanhas e cavernas em fatias de 10px com colisão corre
 
 ## Animações de derrota v4.9.0
 Todos os chefões têm cenas de derrota: Piranha no prato, Escorpião vira lagosta, Couraçado vira sucata, Medusa Astral vira sushi, Serpente se desmonta, Nave-mãe vira destroços, Kraken vira espetinhos e Medusa Biomecânica perde coroa e núcleo. As cenas são somente gráficas e usam os 3,8 segundos de celebração já existentes.
+
+## Arte premium v5.0.0
+Os sete conceitos aprovados foram recortados, isolados do fundo e convertidos em sprites indexados de até 139 x 112 pixels, com 63 cores opacas por paleta. A Nave-mãe mantém a estrutura A com tons violeta/dourado da B. Animações regionais, reatores pulsantes, desgaste e fragmentos usam os novos sprites. A Piranha ganhou textura detalhada de 112 x 86 com escamas, nervuras e reflexos. Sem mudanças de hitbox, vida, tempos ou regras. Recursos locais sem download de terceiros.

@@ -1,5 +1,6 @@
-import { quadroChefe, PALETAS_CHEFES, desenharChefe } from './SpritesChefes.js?v=4.9.0';
-import { desenharDerrotaPiranha } from './SpritePiranha.js?v=4.7.0';
+import { quadroArteChefe } from './ArteChefes.js?v=5.0.0';
+import { quadroChefe, PALETAS_CHEFES, desenharChefe } from './SpritesChefes.js?v=5.0.0';
+import { desenharDerrotaPiranha } from './SpritePiranha.js?v=5.0.0';
 // Somente apresentação: nenhuma colisão ou estado de combate é alterado.
 export const DERROTAS={
  1:'PIRANHA À MODA ESPACIAL',
@@ -70,7 +71,7 @@ function espetos(ctx,x,y,t){
  }
 }
 function pedacos(ctx,e,x,y,t){
- const matriz=quadroChefe(e.fase,0,1,true),pal=PALETAS_CHEFES[e.fase],p=clamp((t-.24)/1.25);
+ const arte=quadroArteChefe(e.fase,0,1,true),p=clamp((t-.24)/1.25);
  // Fragmentos reais do sprite: cada bloco se separa e cai em direção à pilha.
  const col=6,lin=3,w=e.largura*.88,h=e.altura*.88;
  for(let gy=0;gy<lin;gy++)for(let gx=0;gx<col;gx++){
@@ -79,10 +80,11 @@ function pedacos(ctx,e,x,y,t){
   const sy=e.y+(y-h/2-e.y)*p+(gy-1)*h/lin+h/2;
   const ox=sx+des*p,oy=sy+altura*p+Math.sin(Math.PI*p)*(id%2? -22:14);
   const escala=1-.25*p;
-  for(let v=gy*18;v<(gy+1)*18;v++)for(let u=gx*12;u<(gx+1)*12;u++){
-   const c=matriz[v][u];if(c<0)continue;
-   const a=(u-gx*12)*w/72*escala,b=(v-gy*18)*h/54*escala;
-   rect(ctx,ox+a,oy+b,Math.max(1,w/72*escala),Math.max(1,h/54*escala),c===6&&p>.8?pal[1]:pal[c]);
+  const u0=Math.floor(gx*arte.w/col),u1=Math.floor((gx+1)*arte.w/col),v0=Math.floor(gy*arte.h/lin),v1=Math.floor((gy+1)*arte.h/lin);
+  for(let v=v0;v<v1;v+=2)for(let u=u0;u<u1;u+=2){
+   const c=arte.pixels[v*arte.w+u];if(!c)continue;
+   const a=(u-u0)*w/arte.w*escala,b=(v-v0)*h/arte.h*escala;
+   rect(ctx,ox+a,oy+b,Math.max(1,w/arte.w*2*escala),Math.max(1,h/arte.h*2*escala),arte.pal[c]);
   }
  }
 }

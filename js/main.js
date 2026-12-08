@@ -1,8 +1,8 @@
-import { Jogo, FASES, ONDAS } from './Jogo.js?v=4.9.0';
+import { Jogo, FASES, ONDAS } from './Jogo.js?v=5.0.0';
 import { Cenario } from './Cenario.js?v=4.8.0';
 import { Ranking } from './Ranking.js?v=4.3.0';
 import { desenharFogos, desenharGradeLaser } from './EfeitosFase.js?v=4.7.0';
-import { desenharDerrotaChefe } from './DerrotasChefes.js?v=4.9.0';
+import { desenharDerrotaChefe } from './DerrotasChefes.js?v=5.0.0';
 import { Sons } from './Sons.js?v=4.8.0';
 import { ARMAS } from './Armas.js?v=4.6.0';
 const $=id=>document.getElementById(id);

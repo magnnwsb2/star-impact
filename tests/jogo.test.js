@@ -1,19 +1,21 @@
-import { DERROTAS, desenharDerrotaChefe } from '../js/DerrotasChefes.js?v=4.9.0';
+import { quadroArteChefe, desenharArteChefe } from '../js/ArteChefes.js?v=5.0.0';
+import { quadroPiranhaDetalhado } from '../js/SpritePiranha.js?v=5.0.0';
+import { DERROTAS, desenharDerrotaChefe } from '../js/DerrotasChefes.js?v=5.0.0';
 import { terreno } from '../js/Terreno.js?v=4.8.0';
-import { DESIGN_CHEFES, quadroChefe } from '../js/SpritesChefes.js?v=4.9.0';
-import { desenharDerrotaPiranha } from '../js/SpritePiranha.js?v=4.7.0';
+import { DESIGN_CHEFES, quadroChefe } from '../js/SpritesChefes.js?v=5.0.0';
+import { desenharDerrotaPiranha } from '../js/SpritePiranha.js?v=5.0.0';
 import { gradeLaser, pontosFogos, FRASE_FOGOS, desenharFogos, desenharGradeLaser } from '../js/EfeitosFase.js?v=4.7.0';
 import { MODELOS_INIMIGOS, SPRITES_INIMIGOS } from '../js/SpriteInimigos.js?v=4.4.0';
-import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=4.7.0';
+import { quadroPiranha, LARGURA_PIRANHA, ALTURA_PIRANHA } from '../js/SpritePiranha.js?v=5.0.0';
 import { SPRITE_NAVE } from '../js/SpriteNave.js?v=4.6.0';
 import { Laser, Missil, Plasma, ARMAS } from '../js/Armas.js?v=4.6.0';
 import { Ranking } from '../js/Ranking.js?v=4.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jogo, ONDAS, VIDAS_POR_FASE } from '../js/Jogo.js?v=4.9.0';
+import { Jogo, ONDAS, VIDAS_POR_FASE } from '../js/Jogo.js?v=5.0.0';
 import { Entidade, Colisor } from '../js/Entidade.js?v=4.3.0';
 import { Nave } from '../js/Nave.js?v=4.6.0';
-import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=4.9.0';
+import { Inimigo, InimigoEspecial } from '../js/Inimigo.js?v=5.0.0';
 import { Projetil } from '../js/Projetil.js?v=4.6.0';
 import { PowerUp } from '../js/PowerUp.js?v=4.8.0';
 test('herança, super e atributos privados com getters e setters',()=>{
@@ -441,4 +443,32 @@ test('todas as derrotas usam a mesma celebração e não alteram pontuação',()
   j.concluirFase();j.atualizar(3.7);assert.equal(j.estado,'saida_fase');assert.equal(j.pontos,0);
   j.atualizar(.2);assert.equal(j.pontos,500);assert.equal(j.fasesSuperadas,1);
  }
+});
+
+test('arte premium decodifica os sete conceitos e preserva transparência e paleta',()=>{
+ const formas=new Set();
+ for(let i=2;i<=8;i++){
+  const a=quadroArteChefe(i,0),b=quadroArteChefe(i,.125,3,true);
+  assert.ok(a.w>=128&&a.h===112);assert.equal(a.pixels.length,a.w*a.h);
+  assert.ok(a.pixels.includes(0));assert.ok(new Set(a.pixels).size>=30);
+  assert.ok(a.pal.length>=64);assert.ok(a.pixels.every(v=>v<a.pal.length));
+  assert.ok(a.pal.join('')!==b.pal.join(''));formas.add(a.pixels.join(','));
+  assert.ok(quadroArteChefe(i,0)===a);
+  const e=new InimigoEspecial(0,0,i),r=[];
+  desenharArteChefe({save(){},restore(){},translate(){},strokeRect(){},fillRect(x,y,w,h){r.push([x,y,w,h]);}},e);
+  assert.ok(r.length>100);assert.ok(r.every(([x,y,w,h])=>x>=0&&y>=0&&x+w<=e.largura&&y+h<=e.altura));
+ }
+ assert.equal(formas.size,7);
+});
+test('cauda, serpente e tentáculos continuam animados na arte premium',()=>{
+ for(const i of [2,4,5,7,8]){
+  const a=quadroArteChefe(i,0),b=quadroArteChefe(i,.125);
+  assert.ok(a.pixels.some((v,j)=>v!==b.pixels[j]));
+ }
+});
+test('piranha tem quatro vezes mais pixels e detalhes de cor',()=>{
+ const a=quadroPiranhaDetalhado(0,.5,50,50),b=quadroPiranhaDetalhado(.15,.5,50,50);
+ assert.equal(a.w,112);assert.equal(a.h,86);
+ assert.ok(new Set(a.pixels.flat()).size>45);assert.ok(a.pixels.flat().includes(null));
+ assert.ok(JSON.stringify(a.pixels)!==JSON.stringify(b.pixels));
 });

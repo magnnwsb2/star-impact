@@ -1,8 +1,8 @@
 import { Entidade, Colisor } from './Entidade.js?v=4.3.0';
 import { Projetil } from './Projetil.js?v=4.6.0';
 import { CHEFES } from './Fases.js?v=4.3.0';
-import { desenharChefe } from './SpritesChefes.js?v=4.9.0';
-import { desenharPiranha } from './SpritePiranha.js?v=4.7.0';
+import { desenharChefe } from './SpritesChefes.js?v=5.0.0';
+import { desenharPiranha } from './SpritePiranha.js?v=5.0.0';
 import { MODELOS_INIMIGOS, desenharInimigoComum } from './SpriteInimigos.js?v=4.4.0';
 export class Inimigo extends Entidade {
  #vida;
