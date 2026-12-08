@@ -95,3 +95,37 @@ body.interface-ampliada{overflow:hidden}
 @media(max-height:460px) and (orientation:landscape){
  #jogo-app[data-toque="direto"] .tiro-touch{height:32px}
 }
+
+/* Paisagem obrigatória no celular; modo compacto usa toda a área útil. */
+.aviso-orientacao[hidden]{display:none}
+.aviso-orientacao{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#152b4a,#05091a 75%);padding:16px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto}
+.aviso-orientacao .janela{width:min(100%,410px);padding:22px;max-height:100%;overflow:auto}
+.aviso-orientacao svg{display:block;margin:10px auto}
+.aviso-orientacao h2{font-size:clamp(20px,6vw,30px)}
+.aviso-orientacao #ativar-paisagem{background:#67d9f1;color:#07182d;min-height:44px}
+body.orientacao-bloqueada,body.mobile-paisagem{overflow:hidden;overscroll-behavior:none}
+#jogo-app[data-bloqueado="true"]>header,#jogo-app[data-bloqueado="true"]>.painel,#jogo-app[data-bloqueado="true"]>.legenda,#jogo-app[data-bloqueado="true"]>.ranking{display:none}
+#jogo-app.mobile-paisagem{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;margin:0;padding:0;background:#05091a;display:flex;flex-direction:column}
+#jogo-app.mobile-paisagem>header,#jogo-app.mobile-paisagem>.legenda{display:none}
+#jogo-app.mobile-paisagem .painel{flex:1;min-height:0;display:flex;flex-direction:column;border:0;border-radius:0;box-shadow:none}
+#jogo-app.mobile-paisagem .campo{flex:1;min-height:0;display:flex;flex-direction:column}
+#jogo-app.mobile-paisagem .tela{flex:1;min-height:0;aspect-ratio:auto}
+#jogo-app.mobile-paisagem .hud{flex:none;justify-content:space-between;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));padding-top:max(4px,env(safe-area-inset-top));gap:4px;font-size:10px}
+#jogo-app.mobile-paisagem .hud b,#jogo-app.mobile-paisagem #hp{font-size:12px}
+#jogo-app.mobile-paisagem .hud div{gap:4px}
+#jogo-app.mobile-paisagem #coracoes{font-size:14px;gap:1px}
+#jogo-app.mobile-paisagem progress{width:44px;height:9px}
+#jogo-app.mobile-paisagem .rodape{flex:none;gap:3px;padding:3px max(8px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));font-size:10px}
+#jogo-app.mobile-paisagem .rodape>span{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#jogo-app.mobile-paisagem .rodape>div{width:100%;justify-content:center;gap:3px}
+#jogo-app.mobile-paisagem .rodape button{padding:4px 7px;min-height:28px;font-size:10px}
+#jogo-app.mobile-paisagem .controles{position:absolute;inset:auto 0 0;pointer-events:none;padding:6px max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left))}
+#jogo-app.mobile-paisagem .joystick,#jogo-app.mobile-paisagem .tiro-touch{pointer-events:auto;opacity:.78}
+#jogo-app.mobile-paisagem .joystick{width:82px;height:82px}
+#jogo-app.mobile-paisagem .tiro-touch{width:74px;height:74px}
+#jogo-app.mobile-paisagem[data-toque="direto"] .controles{position:absolute;pointer-events:none}
+#jogo-app.mobile-paisagem[data-toque="direto"] .tiro-touch{width:auto;min-width:84px;height:34px;padding:0 12px;font-size:11px}
+#jogo-app.mobile-paisagem .ranking{position:absolute;z-index:100}
+#jogo-app.mobile-paisagem .ranking .janela{max-height:100%;overflow:auto}
+#jogo-app.mobile-paisagem .overlay .janela{max-height:100%;overflow:auto}
+#jogo-app.mobile-paisagem .dica{display:none}

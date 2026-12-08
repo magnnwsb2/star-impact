@@ -7,6 +7,7 @@ import { Sons } from './Sons.js?v=4.8.0&ui=3';
 import { Musicas } from './Musicas.js?ui=3';
 import { ARMAS } from './Armas.js?v=5.1.0';
 import { Entrada, direcoesJoystick, pontoMouse, pontoToque } from './Controles.js?ui=3';
+import { estadoOrientacao, solicitarPaisagem } from './Orientacao.js?ui=4';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const jogo=new Jogo(canvas.width,canvas.height);
@@ -30,6 +31,27 @@ botaoModo.onclick=()=>{limparControles();modoToque=modoToque==='direto'?'joystic
 const autoTiro=$('auto-tiro');
 autoTiro.onclick=()=>{limparControles();entrada.automatico=!entrada.automatico;app.dataset.auto=String(entrada.automatico);autoTiro.textContent=entrada.automatico?'AUTO: ON':'AUTO: OFF';autoTiro.setAttribute('aria-pressed',String(entrada.automatico));};
 const dedosTiro=new Set();
+const midiaMovel=window.matchMedia('(pointer: coarse) and (hover: none)');
+const midiaRetrato=window.matchMedia('(orientation: portrait)');
+let bloqueado=false,solicitandoPaisagem=false,tentativaInicial=false;
+function atualizarOrientacao(){
+ const e=estadoOrientacao(midiaMovel.matches,midiaRetrato.matches);
+ const mudou=e.bloqueado!==bloqueado;
+ bloqueado=e.bloqueado;
+ app.dataset.bloqueado=String(bloqueado);app.classList.toggle('mobile-paisagem',e.paisagem);
+ document.body.classList.toggle('orientacao-bloqueada',bloqueado);document.body.classList.toggle('mobile-paisagem',e.paisagem);
+ $('orientacao').hidden=!bloqueado;
+ if(mudou){limparControles();if(bloqueado){pausarAoSair();$('top-scores').hidden=true;}}
+ return bloqueado;
+}
+async function tentarPaisagem(){
+ if(!midiaMovel.matches||solicitandoPaisagem)return;
+ solicitandoPaisagem=true;
+ try{const r=await solicitarPaisagem({app,documento:document,orientacao:window.screen?.orientation});if(!r.fullscreen&&!bloqueado)ampliado=true;}
+ finally{solicitandoPaisagem=false;atualizarOrientacao();atualizarTela();}
+}
+$('ativar-paisagem').onclick=()=>{tentativaInicial=true;sons.iniciar();tentarPaisagem().catch(()=>{});};
+
 function moverManopla(x=0,y=0){manopla.style.setProperty('--dx',x+'px');manopla.style.setProperty('--dy',y+'px');}
 function limparControles(){
  const j=dedoJoystick,t=[...dedosTiro],m=mouseCapturado,d=dedoDireto;dedoJoystick=null;mouseCapturado=null;dedoDireto=null;dedosTiro.clear();entrada.limpar();moverManopla();tiroTouch.dataset.pressionado='false';
@@ -51,16 +73,19 @@ async function alternarTela(){
  if(trocandoTela)return;trocandoTela=true;
  limparControles();
  try{
-  if(telaNativa()){await document.exitFullscreen();}
+  if(telaNativa()){try{window.screen?.orientation?.unlock?.();}catch{}await document.exitFullscreen();}
   else if(ampliado){ampliado=false;}
   else if(typeof app.requestFullscreen==='function'){
-   try{await app.requestFullscreen();}catch{ampliado=true;}
+   try{await app.requestFullscreen();if(midiaMovel.matches){try{await window.screen?.orientation?.lock?.('landscape');}catch{}}}catch{ampliado=true;}
   }else{ampliado=true;}
  }finally{trocandoTela=false;atualizarTela();}
 }
 botaoTela.onclick=()=>{alternarTela().catch(()=>atualizarTela());};
-document.addEventListener('fullscreenchange',()=>{if(telaNativa())ampliado=false;limparControles();atualizarTela();});
+document.addEventListener('fullscreenchange',()=>{if(telaNativa())ampliado=false;limparControles();atualizarOrientacao();atualizarTela();});
+for(const m of [midiaMovel,midiaRetrato]){if(m.addEventListener)m.addEventListener('change',atualizarOrientacao);else m.addListener?.(atualizarOrientacao);}
+window.addEventListener('resize',atualizarOrientacao);
 window.addEventListener('keydown',e=>{
+ if(bloqueado)return;
  if(!$('top-scores').hidden){if(e.code==='Escape')$('top-scores').hidden=true;return;}
  if(e.code==='KeyF'&&!e.repeat){e.preventDefault();alternarTela().catch(()=>atualizarTela());return;}
  if(e.code==='Escape'&&telaNativa())return;
@@ -133,7 +158,7 @@ canvas.addEventListener('pointercancel',e=>{if(e.pointerId===mouseCapturado){sol
 canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===mouseCapturado){mouseCapturado=null;entrada.limparMouse();}});
 canvas.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&mouseCapturado===null)entrada.moverMouse(null);});
 for(const el of [joystick,tiroTouch,canvas])el.addEventListener('contextmenu',e=>e.preventDefault());
-atualizarTela();
+atualizarOrientacao();atualizarTela();
 $('ranking').onclick=()=>{limparControles();if(['jogando','intro_fase','saida_fase'].includes(jogo.estado))jogo.alternarPausa();renderRanking();$('top-scores').hidden=false;};
 $('fechar-ranking').onclick=()=>{$('top-scores').hidden=true;};
 function renderRanking(){
@@ -141,8 +166,8 @@ function renderRanking(){
   ranking.forEach(r=>{const li=document.createElement('li');li.textContent=r.pontos+' pontos • '+r.fases+' fases • '+r.resultado;lista.appendChild(li);});
   if(!ranking.length){const li=document.createElement('li');li.textContent='Nenhuma partida concluída.';lista.appendChild(li);}
 }
-$('acao').onclick=()=>{sons.iniciar();limparControles();if(jogo.estado==='pausa')jogo.alternarPausa();else jogo.iniciar();};
-$('pausa').onclick=()=>{limparControles();jogo.alternarPausa();};
+$('acao').onclick=()=>{if(atualizarOrientacao())return;sons.iniciar();limparControles();if(jogo.estado==='pausa')jogo.alternarPausa();else jogo.iniciar();if(midiaMovel.matches&&!tentativaInicial){tentativaInicial=true;tentarPaisagem().catch(()=>{});}};
+$('pausa').onclick=()=>{if(bloqueado)return;limparControles();jogo.alternarPausa();};
 function atualizarInterface(){
   const arma=ARMAS[jogo.nave.armaPrincipal];$('arma').textContent=arma.nome;$('arma').style.color=arma.cor;
   $('tempo-arma').textContent=jogo.nave.tempoArma>0?Math.ceil(jogo.nave.tempoArma)+'s':'∞';
@@ -171,6 +196,7 @@ function atualizarInterface(){
 }
 function quadro(agora){
   const dt=Math.min((agora-ultimo)/1000,.05);ultimo=agora;
+  if(bloqueado){requestAnimationFrame(quadro);return;}
   jogo.atualizar(dt,entrada.teclas(jogo.estado==='jogando'));
   if(jogo.estado==='intro_fase'){
     ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
